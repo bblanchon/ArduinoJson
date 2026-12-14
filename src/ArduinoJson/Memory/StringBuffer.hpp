@@ -18,18 +18,22 @@ class StringBuffer {
       resources_->destroyString(node_);
   }
 
-  char* reserve(size_t capacity) {
-    if (node_ && capacity > node_->length) {
-      // existing buffer is too small, we need to reallocate
+  char* reserve(size_t n) {
+    if (n > StringNode::maxLength) {
+      resources_->reportIntegerOverflow();
+      return nullptr;
+    }
+    auto length = static_cast<StringNode::length_type>(n);
+    if (node_ && length > node_->length) {
       resources_->destroyString(node_);
       node_ = nullptr;
     }
     if (!node_)
-      node_ = resources_->createString(capacity);
+      node_ = resources_->createString(length);
     if (!node_)
       return nullptr;
-    size_ = capacity;
-    node_->data[capacity] = 0;  // null-terminate the string
+    size_ = length;
+    node_->data[length] = 0;  // null-terminate the string
     return node_->data;
   }
 
@@ -74,7 +78,7 @@ class StringBuffer {
 
   ResourceManager* resources_;
   StringNode* node_ = nullptr;
-  size_t size_ = 0;
+  StringNode::length_type size_ = 0;
 };
 
 ARDUINOJSON_END_PRIVATE_NAMESPACE

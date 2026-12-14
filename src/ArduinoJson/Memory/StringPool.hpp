@@ -52,8 +52,11 @@ class StringPool {
     }
 
     size_t n = str.size();
+    if (n > StringNode::maxLength)
+      return nullptr;
 
-    node = StringNode::create(n, allocator);
+    node =
+        StringNode::create(static_cast<StringNode::length_type>(n), allocator);
     if (!node)
       return nullptr;
 

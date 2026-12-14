@@ -1,3 +1,7 @@
+// ArduinoJson - https://arduinojson.org
+// Copyright © 2014-2026, Benoit BLANCHON
+// MIT License
+
 #define ARDUINOJSON_STRING_LENGTH_SIZE 4
 #include <ArduinoJson.h>
 

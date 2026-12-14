@@ -28,13 +28,11 @@ struct StringNode {
 
   static constexpr size_t maxLength = numeric_limits<length_type>::highest();
 
-  static constexpr size_t sizeForLength(size_t n) {
-    return n + 1 + offsetof(StringNode, data);
+  static constexpr size_t sizeForLength(length_type n) {
+    return n + 1U + offsetof(StringNode, data);
   }
 
-  static StringNode* create(size_t length, Allocator* allocator) {
-    if (length > maxLength)
-      return nullptr;
+  static StringNode* create(length_type length, Allocator* allocator) {
     auto size = sizeForLength(length);
     if (size < length)  // integer overflow
       return nullptr;   // (not testable on 64-bit)
@@ -46,17 +44,13 @@ struct StringNode {
     return node;
   }
 
-  static StringNode* resize(StringNode* node, size_t length,
+  static StringNode* resize(StringNode* node, length_type length,
                             Allocator* allocator) {
     ARDUINOJSON_ASSERT(node != nullptr);
-    StringNode* newNode;
-    if (length <= maxLength)
-      newNode = reinterpret_cast<StringNode*>(
-          allocator->reallocate(node, sizeForLength(length)));
-    else
-      newNode = nullptr;
+    StringNode* newNode = reinterpret_cast<StringNode*>(
+        allocator->reallocate(node, sizeForLength(length)));
     if (newNode)
-      newNode->length = length_type(length);
+      newNode->length = length;
     return newNode;
   }
 
@@ -66,7 +60,7 @@ struct StringNode {
 };
 
 // Returns the size (in bytes) of an string with n characters.
-constexpr size_t sizeofString(size_t n) {
+constexpr size_t sizeofString(StringNode::length_type n) {
   return StringNode::sizeForLength(n);
 }
 

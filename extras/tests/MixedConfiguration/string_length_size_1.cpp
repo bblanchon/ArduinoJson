@@ -1,13 +1,21 @@
+// ArduinoJson - https://arduinojson.org
+// Copyright © 2014-2026, Benoit BLANCHON
+// MIT License
+
 #define ARDUINOJSON_STRING_LENGTH_SIZE 1
 #include <ArduinoJson.h>
 
 #include <catch.hpp>
 #include <string>
 
+#include "Allocators.hpp"
 #include "Literals.hpp"
 
+using ArduinoJson::detail::sizeofString;
+
 TEST_CASE("ARDUINOJSON_STRING_LENGTH_SIZE == 1") {
-  JsonDocument doc;
+  SpyingAllocator spy;
+  JsonDocument doc(&spy);
 
   SECTION("set(std::string)") {
     SECTION("returns true if len <= 255") {
@@ -15,6 +23,9 @@ TEST_CASE("ARDUINOJSON_STRING_LENGTH_SIZE == 1") {
 
       REQUIRE(result == true);
       REQUIRE(doc.overflowed() == false);
+      REQUIRE(spy.log() == AllocatorLog{
+                               Allocate(sizeofString(255)),
+                           });
     }
 
     SECTION("returns false if len >= 256") {
@@ -22,6 +33,7 @@ TEST_CASE("ARDUINOJSON_STRING_LENGTH_SIZE == 1") {
 
       REQUIRE(result == false);
       REQUIRE(doc.overflowed() == true);
+      REQUIRE(spy.log() == AllocatorLog{});
     }
   }
 
@@ -32,6 +44,9 @@ TEST_CASE("ARDUINOJSON_STRING_LENGTH_SIZE == 1") {
 
       REQUIRE(result == true);
       REQUIRE(doc.overflowed() == false);
+      REQUIRE(spy.log() == AllocatorLog{
+                               Allocate(sizeofString(255)),
+                           });
     }
 
     SECTION("returns false if size >= 254") {
@@ -40,6 +55,7 @@ TEST_CASE("ARDUINOJSON_STRING_LENGTH_SIZE == 1") {
 
       REQUIRE(result == false);
       REQUIRE(doc.overflowed() == true);
+      REQUIRE(spy.log() == AllocatorLog{});
     }
   }
 
@@ -50,6 +66,9 @@ TEST_CASE("ARDUINOJSON_STRING_LENGTH_SIZE == 1") {
 
       REQUIRE(result == true);
       REQUIRE(doc.overflowed() == false);
+      REQUIRE(spy.log() == AllocatorLog{
+                               Allocate(sizeofString(255)),
+                           });
     }
 
     SECTION("returns false if size >= 253") {
@@ -58,6 +77,7 @@ TEST_CASE("ARDUINOJSON_STRING_LENGTH_SIZE == 1") {
 
       REQUIRE(result == false);
       REQUIRE(doc.overflowed() == true);
+      REQUIRE(spy.log() == AllocatorLog{});
     }
   }
 
@@ -68,6 +88,13 @@ TEST_CASE("ARDUINOJSON_STRING_LENGTH_SIZE == 1") {
       auto err = deserializeJson(doc, input);
 
       REQUIRE(err == DeserializationError::Ok);
+      REQUIRE(spy.log() ==
+              AllocatorLog{
+                  Allocate(sizeofStringBuffer(1)),
+                  Reallocate(sizeofStringBuffer(1), sizeofStringBuffer(2)),
+                  Reallocate(sizeofStringBuffer(2), sizeofStringBuffer(3)),
+                  Reallocate(sizeofStringBuffer(3), sizeofStringBuffer(4)),
+              });
     }
 
     SECTION("returns NoMemory if string length >= 256") {
@@ -76,6 +103,14 @@ TEST_CASE("ARDUINOJSON_STRING_LENGTH_SIZE == 1") {
       auto err = deserializeJson(doc, input);
 
       REQUIRE(err == DeserializationError::NoMemory);
+      REQUIRE(spy.log() ==
+              AllocatorLog{
+                  Allocate(sizeofStringBuffer(1)),
+                  Reallocate(sizeofStringBuffer(1), sizeofStringBuffer(2)),
+                  Reallocate(sizeofStringBuffer(2), sizeofStringBuffer(3)),
+                  Reallocate(sizeofStringBuffer(3), sizeofStringBuffer(4)),
+                  Deallocate(sizeofStringBuffer(4)),
+              });
     }
   }
 
@@ -86,6 +121,9 @@ TEST_CASE("ARDUINOJSON_STRING_LENGTH_SIZE == 1") {
       auto err = deserializeMsgPack(doc, input);
 
       REQUIRE(err == DeserializationError::Ok);
+      REQUIRE(spy.log() == AllocatorLog{
+                               Allocate(sizeofString(255)),
+                           });
     }
 
     SECTION("returns NoMemory if string length >= 256") {
@@ -94,6 +132,7 @@ TEST_CASE("ARDUINOJSON_STRING_LENGTH_SIZE == 1") {
       auto err = deserializeMsgPack(doc, input);
 
       REQUIRE(err == DeserializationError::NoMemory);
+      REQUIRE(spy.log() == AllocatorLog{});
     }
 
     SECTION("returns Ok if binary size <= 253") {
@@ -102,6 +141,9 @@ TEST_CASE("ARDUINOJSON_STRING_LENGTH_SIZE == 1") {
       auto err = deserializeMsgPack(doc, input);
 
       REQUIRE(err == DeserializationError::Ok);
+      REQUIRE(spy.log() == AllocatorLog{
+                               Allocate(sizeofString(255)),
+                           });
     }
 
     SECTION("returns NoMemory if binary size >= 254") {
@@ -110,6 +152,7 @@ TEST_CASE("ARDUINOJSON_STRING_LENGTH_SIZE == 1") {
       auto err = deserializeMsgPack(doc, input);
 
       REQUIRE(err == DeserializationError::NoMemory);
+      REQUIRE(spy.log() == AllocatorLog{});
     }
 
     SECTION("returns Ok if extension size <= 252") {
@@ -118,6 +161,9 @@ TEST_CASE("ARDUINOJSON_STRING_LENGTH_SIZE == 1") {
       auto err = deserializeMsgPack(doc, input);
 
       REQUIRE(err == DeserializationError::Ok);
+      REQUIRE(spy.log() == AllocatorLog{
+                               Allocate(sizeofString(255)),
+                           });
     }
 
     SECTION("returns NoMemory if binary size >= 253") {
@@ -126,6 +172,7 @@ TEST_CASE("ARDUINOJSON_STRING_LENGTH_SIZE == 1") {
       auto err = deserializeMsgPack(doc, input);
 
       REQUIRE(err == DeserializationError::NoMemory);
+      REQUIRE(spy.log() == AllocatorLog{});
     }
   }
 }

@@ -114,14 +114,14 @@ class ResourceManager {
     return stringPool_.get(str);
   }
 
-  StringNode* createString(size_t length) {
+  StringNode* createString(StringNode::length_type length) {
     auto node = StringNode::create(length, allocator_);
     if (!node)
       overflowed_ = true;
     return node;
   }
 
-  StringNode* resizeString(StringNode* node, size_t length) {
+  StringNode* resizeString(StringNode* node, StringNode::length_type length) {
     node = StringNode::resize(node, length, allocator_);
     if (!node)
       overflowed_ = true;
@@ -150,6 +150,10 @@ class ResourceManager {
 #if ARDUINOJSON_USE_8_BYTE_POOL
     eightBytePools_.shrinkToFit(allocator_);
 #endif
+  }
+
+  void reportIntegerOverflow() {
+    overflowed_ = true;
   }
 
  private:

@@ -112,12 +112,14 @@ TEST_CASE("deserializeJson() returns NoMemory if string length overflows") {
     auto err = deserializeJson(doc, "\"" + std::string(maxLength, 'a') + "\"");
 
     REQUIRE(err == DeserializationError::Ok);
+    REQUIRE(doc.overflowed() == false);
   }
 
   SECTION("one above max length should fail") {
     auto err =
         deserializeJson(doc, "\"" + std::string(maxLength + 1, 'a') + "\"");
     REQUIRE(err == DeserializationError::NoMemory);
+    REQUIRE(doc.overflowed() == true);
   }
 }
 

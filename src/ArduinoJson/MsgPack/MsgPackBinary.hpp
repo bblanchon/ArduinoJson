@@ -36,8 +36,15 @@ struct Converter<MsgPackBinary> : private detail::VariantAttorney {
       return true;
 
     size_t headerSize = src.size() >= 0x10000 ? 5 : src.size() >= 0x100 ? 3 : 2;
+    size_t totalSize = src.size() + headerSize;
 
-    auto str = resources->createString(src.size() + headerSize);
+    if (totalSize > detail::StringNode::maxLength) {
+      resources->reportIntegerOverflow();
+      return false;
+    }
+
+    auto str = resources->createString(
+        static_cast<detail::StringNode::length_type>(totalSize));
     if (!str)
       return false;
 

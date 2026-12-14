@@ -11,7 +11,7 @@ ARDUINOJSON_BEGIN_PRIVATE_NAMESPACE
 
 class StringBuilder {
  public:
-  static const size_t initialCapacity = 31;
+  static const StringNode::length_type initialCapacity = 31;
 
   StringBuilder(ResourceManager* resources) : resources_(resources) {}
 
@@ -69,9 +69,16 @@ class StringBuilder {
     if (!node)
       return;
 
+    // HACK: only use small integers to reduce code size
     auto capacity = node->length;
     if (capacity == size_) {
-      node = resources_->resizeString(node, capacity * 2U + 1);
+      if (capacity <= (StringNode::maxLength - 1) / 2)
+        node = resources_->resizeString(
+            node, static_cast<StringNode::length_type>(capacity * 2 + 1));
+      else {
+        node = nullptr;
+        resources_->reportIntegerOverflow();
+      }
 
       if (!node) {
         resources_->destroyString(node_);
@@ -102,7 +109,7 @@ class StringBuilder {
  private:
   ResourceManager* resources_;
   StringNode* node_ = nullptr;
-  size_t size_ = 0;
+  StringNode::length_type size_ = 0;
 };
 
 ARDUINOJSON_END_PRIVATE_NAMESPACE

@@ -73,7 +73,7 @@ inline AllocatorLogEntry Reallocate(size_t s1, size_t s2) {
 }
 
 inline AllocatorLogEntry ReallocateFail(size_t s1, size_t s2) {
-  char buffer[32];
+  char buffer[40];
   snprintf(buffer, sizeof(buffer), "reallocate(%zu, %zu) -> nullptr", s1, s2);
   return AllocatorLogEntry(buffer);
 }
@@ -292,14 +292,19 @@ inline size_t sizeofPool(
   return ArduinoJson::detail::MemoryPool<T>::slotsToBytes(n);
 }
 
-inline size_t sizeofStringBuffer(size_t iteration = 1) {
-  // returns 31, 63, 127, 255, etc.
-  auto capacity = ArduinoJson::detail::StringBuilder::initialCapacity;
-  for (size_t i = 1; i < iteration; i++)
-    capacity = capacity * 2 + 1;
-  return ArduinoJson::detail::sizeofString(capacity);
+inline size_t sizeofString(const char* s) {
+  using ArduinoJson::detail::StringNode;
+  size_t n = strlen(s);
+  ARDUINOJSON_ASSERT(n <= StringNode::maxLength);
+  return StringNode::sizeForLength(static_cast<StringNode::length_type>(n));
 }
 
-inline size_t sizeofString(const char* s) {
-  return ArduinoJson::detail::sizeofString(strlen(s));
+// returns 31, 63, 127, 255, etc.
+inline size_t sizeofStringBuffer(size_t iteration = 1) {
+  using ArduinoJson::detail::StringNode;
+  size_t n = ArduinoJson::detail::StringBuilder::initialCapacity;
+  for (size_t i = 1; i < iteration; i++)
+    n = n * 2 + 1;
+  ARDUINOJSON_ASSERT(n <= StringNode::maxLength);
+  return StringNode::sizeForLength(static_cast<StringNode::length_type>(n));
 }
