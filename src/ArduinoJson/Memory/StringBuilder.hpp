@@ -64,10 +64,25 @@ class StringBuilder {
   }
 
   void append(char c) {
-    if (node_ && size_ == node_->length)
-      node_ = resources_->resizeString(node_, size_ * 2U + 1);
-    if (node_)
-      node_->data[size_++] = c;
+    auto node = node_;
+
+    if (!node)
+      return;
+
+    auto capacity = node->length;
+    if (capacity == size_) {
+      node = resources_->resizeString(node, capacity * 2U + 1);
+
+      if (!node) {
+        resources_->destroyString(node_);
+        node_ = nullptr;
+        return;
+      }
+
+      node_ = node;
+    }
+
+    node->data[size_++] = c;
   }
 
   bool isValid() const {

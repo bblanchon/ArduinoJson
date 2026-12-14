@@ -57,8 +57,6 @@ struct StringNode {
       newNode = nullptr;
     if (newNode)
       newNode->length = length_type(length);
-    else
-      allocator->deallocate(node);
     return newNode;
   }
 
