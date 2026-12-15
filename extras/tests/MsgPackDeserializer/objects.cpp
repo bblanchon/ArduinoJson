@@ -1,0 +1,238 @@
+// ArduinoJson - https://arduinojson.org
+// Copyright © 2014-2026, Benoit BLANCHON
+// MIT License
+
+#include <ArduinoJson.h>
+#include <catch.hpp>
+
+#include "Allocators.hpp"
+
+TEST_CASE("deserializeMsgPack(): objects") {
+  TimebombAllocator timebomb(1000);
+  SpyingAllocator spy(&timebomb);
+  JsonDocument doc(&spy);
+
+  SECTION("fixmap") {
+    SECTION("empty") {
+      auto input = "\x80";
+      timebomb.setCountdown(0);  // no allocation needed
+
+      auto error = deserializeMsgPack(doc, input);
+      auto obj = doc.as<JsonObject>();
+
+      REQUIRE(error == DeserializationError::Ok);
+      REQUIRE(doc.is<JsonObject>());
+      REQUIRE(obj.size() == 0);
+    }
+
+    SECTION("two integers") {
+      auto input = "\x82\xA3one\x01\xA3two\x02";
+
+      SECTION("pool allocation succeeds") {
+        timebomb.setCountdown(2);
+
+        auto error = deserializeMsgPack(doc, input);
+        auto obj = doc.as<JsonObject>();
+
+        REQUIRE(error == DeserializationError::Ok);
+        REQUIRE(doc.is<JsonObject>());
+        REQUIRE(obj.size() == 2);
+        REQUIRE(obj["one"] == 1);
+        REQUIRE(obj["two"] == 2);
+      }
+
+      SECTION("string allocation fails") {
+        timebomb.setCountdown(0);
+
+        auto error = deserializeMsgPack(doc, input);
+
+        REQUIRE(error == DeserializationError::NoMemory);
+      }
+
+      SECTION("pool alloction fails") {
+        timebomb.setCountdown(1);
+
+        auto error = deserializeMsgPack(doc, input);
+
+        REQUIRE(error == DeserializationError::NoMemory);
+      }
+    }
+
+    SECTION("key is str 8") {
+      auto input = "\x82\xd9\x03one\x01\xd9\x03two\x02";
+
+      auto error = deserializeMsgPack(doc, input);
+      auto obj = doc.as<JsonObject>();
+
+      REQUIRE(error == DeserializationError::Ok);
+      REQUIRE(doc.is<JsonObject>());
+      REQUIRE(obj.size() == 2);
+      REQUIRE(obj["one"] == 1);
+      REQUIRE(obj["two"] == 2);
+    }
+
+    SECTION("key is str 16") {
+      auto input = "\x82\xda\x00\x03one\x01\xda\x00\x03two\x02";
+
+      auto error = deserializeMsgPack(doc, input);
+      auto obj = doc.as<JsonObject>();
+
+      REQUIRE(error == DeserializationError::Ok);
+      REQUIRE(doc.is<JsonObject>());
+      REQUIRE(obj.size() == 2);
+      REQUIRE(obj["one"] == 1);
+      REQUIRE(obj["two"] == 2);
+    }
+
+    SECTION("key is str 32") {
+      const char* input =
+          "\x82\xdb\x00\x00\x00\x03one\x01\xdb\x00\x00\x00\x03two\x02";
+
+      auto error = deserializeMsgPack(doc, input);
+      auto obj = doc.as<JsonObject>();
+
+      REQUIRE(error == DeserializationError::Ok);
+      REQUIRE(doc.is<JsonObject>());
+      REQUIRE(obj.size() == 2);
+      REQUIRE(obj["one"] == 1);
+      REQUIRE(obj["two"] == 2);
+    }
+  }
+
+  SECTION("map 16") {
+    SECTION("empty") {
+      auto input = "\xDE\x00\x00";
+      timebomb.setCountdown(0);  // no allocation needed
+
+      auto error = deserializeMsgPack(doc, input);
+      auto obj = doc.as<JsonObject>();
+
+      REQUIRE(error == DeserializationError::Ok);
+      REQUIRE(doc.is<JsonObject>());
+      REQUIRE(obj.size() == 0);
+    }
+
+    SECTION("two strings") {
+      auto input = "\xDE\x00\x02\xA1H\xA5hello\xA1W\xA5world";
+
+      auto error = deserializeMsgPack(doc, input);
+      auto obj = doc.as<JsonObject>();
+
+      REQUIRE(error == DeserializationError::Ok);
+      REQUIRE(doc.is<JsonObject>());
+      REQUIRE(obj.size() == 2);
+      REQUIRE(obj["H"] == "hello");
+      REQUIRE(obj["W"] == "world");
+    }
+
+    SECTION("two integers") {
+      auto input = "\xDE\x00\x02\xA5Hello\x01\xA5World\x02";
+
+      SECTION("allocation succeeds") {
+        timebomb.setCountdown(3);
+
+        auto error = deserializeMsgPack(doc, input);
+        auto obj = doc.as<JsonObject>();
+
+        REQUIRE(error == DeserializationError::Ok);
+        REQUIRE(doc.is<JsonObject>());
+        REQUIRE(obj.size() == 2);
+        REQUIRE(obj["Hello"] == 1);
+        REQUIRE(obj["World"] == 2);
+      }
+
+      SECTION("first key allocation fails") {
+        timebomb.setCountdown(0);
+
+        auto error = deserializeMsgPack(doc, input);
+
+        REQUIRE(error == DeserializationError::NoMemory);
+      }
+
+      SECTION("pool allocation fails") {
+        timebomb.setCountdown(1);
+
+        auto error = deserializeMsgPack(doc, input);
+
+        REQUIRE(error == DeserializationError::NoMemory);
+      }
+
+      SECTION("second key allocation fails") {
+        timebomb.setCountdown(2);
+
+        auto error = deserializeMsgPack(doc, input);
+
+        REQUIRE(error == DeserializationError::NoMemory);
+      }
+    }
+  }
+
+  SECTION("map 32") {
+    SECTION("empty") {
+      auto input = "\xDF\x00\x00\x00\x00";
+
+      auto error = deserializeMsgPack(doc, input);
+      auto obj = doc.as<JsonObject>();
+
+      REQUIRE(error == DeserializationError::Ok);
+      REQUIRE(doc.is<JsonObject>());
+      REQUIRE(obj.size() == 0);
+    }
+
+    SECTION("two floats") {
+      const char* input =
+          "\xDF\x00\x00\x00\x02\xA4zero\xCA\x00\x00\x00\x00\xA2pi\xCA\x40\x48"
+          "\xF5\xC3";
+
+      auto error = deserializeMsgPack(doc, input);
+      auto obj = doc.as<JsonObject>();
+
+      REQUIRE(error == DeserializationError::Ok);
+      REQUIRE(doc.is<JsonObject>());
+      REQUIRE(obj.size() == 2);
+      REQUIRE(obj["zero"] == 0.0f);
+      REQUIRE(obj["pi"] == 3.14f);
+    }
+  }
+
+  SECTION("two integers") {
+    auto input = "\xDF\x00\x00\x00\x02\xA5Hello\x01\xA5World\x02";
+
+    SECTION("allocation succeeds") {
+      timebomb.setCountdown(3);
+
+      auto error = deserializeMsgPack(doc, input);
+      auto obj = doc.as<JsonObject>();
+
+      REQUIRE(error == DeserializationError::Ok);
+      REQUIRE(doc.is<JsonObject>());
+      REQUIRE(obj.size() == 2);
+      REQUIRE(obj["Hello"] == 1);
+      REQUIRE(obj["World"] == 2);
+    }
+
+    SECTION("first key allocation fails") {
+      timebomb.setCountdown(0);
+
+      auto error = deserializeMsgPack(doc, input);
+
+      REQUIRE(error == DeserializationError::NoMemory);
+    }
+
+    SECTION("pool allocation fails") {
+      timebomb.setCountdown(1);
+
+      auto error = deserializeMsgPack(doc, input);
+
+      REQUIRE(error == DeserializationError::NoMemory);
+    }
+
+    SECTION("second key allocation fails") {
+      timebomb.setCountdown(2);
+
+      auto error = deserializeMsgPack(doc, input);
+
+      REQUIRE(error == DeserializationError::NoMemory);
+    }
+  }
+}
