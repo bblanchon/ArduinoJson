@@ -47,6 +47,9 @@ TEST_CASE("deserializeMsgPack(): objects") {
         auto error = deserializeMsgPack(doc, input);
 
         REQUIRE(error == DeserializationError::NoMemory);
+        REQUIRE(spy.log() == AllocatorLog{
+                                 AllocateFail(sizeofString("one")),
+                             });
       }
 
       SECTION("pool alloction fails") {
@@ -55,6 +58,11 @@ TEST_CASE("deserializeMsgPack(): objects") {
         auto error = deserializeMsgPack(doc, input);
 
         REQUIRE(error == DeserializationError::NoMemory);
+        REQUIRE(spy.log() == AllocatorLog{
+                                 Allocate(sizeofString("one")),
+                                 AllocateFail(sizeofPool()),
+                                 Deallocate(sizeofString("one")),
+                             });
       }
     }
 
@@ -147,6 +155,9 @@ TEST_CASE("deserializeMsgPack(): objects") {
         auto error = deserializeMsgPack(doc, input);
 
         REQUIRE(error == DeserializationError::NoMemory);
+        REQUIRE(spy.log() == AllocatorLog{
+                                 AllocateFail(sizeofString("Hello")),
+                             });
       }
 
       SECTION("pool allocation fails") {
@@ -155,6 +166,11 @@ TEST_CASE("deserializeMsgPack(): objects") {
         auto error = deserializeMsgPack(doc, input);
 
         REQUIRE(error == DeserializationError::NoMemory);
+        REQUIRE(spy.log() == AllocatorLog{
+                                 Allocate(sizeofString("Hello")),
+                                 AllocateFail(sizeofPool()),
+                                 Deallocate(sizeofString("Hello")),
+                             });
       }
 
       SECTION("second key allocation fails") {
@@ -163,6 +179,12 @@ TEST_CASE("deserializeMsgPack(): objects") {
         auto error = deserializeMsgPack(doc, input);
 
         REQUIRE(error == DeserializationError::NoMemory);
+        REQUIRE(spy.log() == AllocatorLog{
+                                 Allocate(sizeofString("Hello")),
+                                 Allocate(sizeofPool()),
+                                 AllocateFail(sizeofString("World")),
+                                 ReallocateFail(sizeofPool(), sizeofPool(2)),
+                             });
       }
     }
   }
@@ -217,6 +239,9 @@ TEST_CASE("deserializeMsgPack(): objects") {
       auto error = deserializeMsgPack(doc, input);
 
       REQUIRE(error == DeserializationError::NoMemory);
+      REQUIRE(spy.log() == AllocatorLog{
+                               AllocateFail(sizeofString("Hello")),
+                           });
     }
 
     SECTION("pool allocation fails") {
@@ -225,6 +250,11 @@ TEST_CASE("deserializeMsgPack(): objects") {
       auto error = deserializeMsgPack(doc, input);
 
       REQUIRE(error == DeserializationError::NoMemory);
+      REQUIRE(spy.log() == AllocatorLog{
+                               Allocate(sizeofString("Hello")),
+                               AllocateFail(sizeofPool()),
+                               Deallocate(sizeofString("Hello")),
+                           });
     }
 
     SECTION("second key allocation fails") {
@@ -233,6 +263,12 @@ TEST_CASE("deserializeMsgPack(): objects") {
       auto error = deserializeMsgPack(doc, input);
 
       REQUIRE(error == DeserializationError::NoMemory);
+      REQUIRE(spy.log() == AllocatorLog{
+                               Allocate(sizeofString("Hello")),
+                               Allocate(sizeofPool()),
+                               AllocateFail(sizeofString("World")),
+                               ReallocateFail(sizeofPool(), sizeofPool(2)),
+                           });
     }
   }
 }

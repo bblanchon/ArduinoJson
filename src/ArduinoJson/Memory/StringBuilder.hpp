@@ -39,8 +39,12 @@ class StringBuilder {
     p[size_] = 0;
     StringNode* node = resources_->getString(adaptString(p, size_));
     if (!node) {
-      node = resources_->resizeString(node_, size_);
-      ARDUINOJSON_ASSERT(node != nullptr);  // realloc to smaller can't fail
+      if (node_->length != size_) {
+        node = resources_->resizeString(node_, size_);
+        ARDUINOJSON_ASSERT(node != nullptr);  // realloc to smaller can't fail
+      } else {
+        node = node_;
+      }
       resources_->saveString(node);
       node_ = nullptr;  // next time we need a new string
     } else {

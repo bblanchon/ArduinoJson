@@ -45,6 +45,9 @@ TEST_CASE("deserializeMsgPack(): arrays") {
         auto error = deserializeMsgPack(doc, input);
 
         REQUIRE(error == DeserializationError::NoMemory);
+        REQUIRE(spy.log() == AllocatorLog{
+                                 AllocateFail(sizeofPool()),
+                             });
       }
     }
 
@@ -113,6 +116,9 @@ TEST_CASE("deserializeMsgPack(): arrays") {
         auto error = deserializeMsgPack(doc, input);
 
         REQUIRE(error == DeserializationError::NoMemory);
+        REQUIRE(spy.log() == AllocatorLog{
+                                 AllocateFail(sizeofPool()),
+                             });
       }
     }
   }
@@ -151,6 +157,9 @@ TEST_CASE("deserializeMsgPack(): arrays") {
         auto error = deserializeMsgPack(doc, input);
 
         REQUIRE(error == DeserializationError::NoMemory);
+        REQUIRE(spy.log() == AllocatorLog{
+                                 AllocateFail(sizeofPool()),
+                             });
       }
     }
   }
