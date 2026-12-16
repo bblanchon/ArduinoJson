@@ -11,7 +11,7 @@
 using namespace ArduinoJson::detail;
 
 TEST_CASE("ResourceManager::size()") {
-  TimebombAllocator timebomb(0);
+  TimebombAllocator timebomb;
   ResourceManager resources(&timebomb);
 
   SECTION("Initial size is 0") {

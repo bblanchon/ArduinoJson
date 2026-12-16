@@ -355,7 +355,7 @@ TEST_CASE("deserialize JSON object") {
 }
 
 TEST_CASE("deserialize JSON object under memory constraints") {
-  TimebombAllocator timebomb(1024);
+  TimebombAllocator timebomb;
   JsonDocument doc(&timebomb);
 
   SECTION("empty object requires no allocation") {

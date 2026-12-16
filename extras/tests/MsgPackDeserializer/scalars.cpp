@@ -19,7 +19,7 @@ static void checkValue(const char* input, T expected) {
   REQUIRE(doc.as<T>() == expected);
 }
 
-static void checkError(size_t timebombCountDown, const char* input,
+static void checkError(int timebombCountDown, const char* input,
                        DeserializationError expected) {
   TimebombAllocator timebomb(timebombCountDown);
   JsonDocument doc(&timebomb);

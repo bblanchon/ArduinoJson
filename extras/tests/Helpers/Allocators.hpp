@@ -235,14 +235,23 @@ class KillswitchAllocator : public ArduinoJson::Allocator {
 class TimebombAllocator : public ArduinoJson::Allocator {
  public:
   TimebombAllocator(
-      size_t initialCountdown,
       Allocator* upstream = ArduinoJson::detail::DefaultAllocator::instance())
-      : countdown_(initialCountdown), upstream_(upstream) {}
+      : upstream_(upstream) {}
+
+  TimebombAllocator(
+      int initialCountdown,
+      Allocator* upstream = ArduinoJson::detail::DefaultAllocator::instance())
+      : TimebombAllocator(upstream) {
+    setCountdown(initialCountdown);
+  }
+
   virtual ~TimebombAllocator() {}
 
   void* allocate(size_t n) override {
-    if (!countdown_)
-      return nullptr;
+    if (engaged_ && countdown_ == 0) {
+      engaged_ = false;
+      return nullptr;  // BOOM!
+    }
     countdown_--;
     return upstream_->allocate(n);
   }
@@ -252,18 +261,22 @@ class TimebombAllocator : public ArduinoJson::Allocator {
   }
 
   void* reallocate(void* ptr, size_t n) override {
-    if (!countdown_)
-      return nullptr;
+    if (engaged_ && countdown_ == 0) {
+      engaged_ = false;
+      return nullptr;  // BOOM!
+    }
     countdown_--;
     return upstream_->reallocate(ptr, n);
   }
 
-  void setCountdown(size_t value) {
+  void setCountdown(int value) {
     countdown_ = value;
+    engaged_ = true;
   }
 
  private:
-  size_t countdown_ = 0;
+  int countdown_ = 0;
+  bool engaged_ = false;
   Allocator* upstream_;
 };
 }  // namespace

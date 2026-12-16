@@ -9,7 +9,7 @@
 #include "Literals.hpp"
 
 TEST_CASE("JsonDocument::overflowed()") {
-  TimebombAllocator timebomb(10);
+  TimebombAllocator timebomb;
   JsonDocument doc(&timebomb);
 
   SECTION("returns false on a fresh object") {

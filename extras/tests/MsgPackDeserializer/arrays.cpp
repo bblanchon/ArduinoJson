@@ -8,7 +8,7 @@
 #include "Allocators.hpp"
 
 TEST_CASE("deserializeMsgPack(): arrays") {
-  TimebombAllocator timebomb(1000);
+  TimebombAllocator timebomb;
   SpyingAllocator spy(&timebomb);
   JsonDocument doc(&spy);
 

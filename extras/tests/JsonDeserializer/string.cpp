@@ -120,13 +120,16 @@ TEST_CASE("Invalid JSON string") {
 }
 
 TEST_CASE("Allocation of the key fails") {
-  TimebombAllocator timebomb(0);
+  TimebombAllocator timebomb;
   SpyingAllocator spy(&timebomb);
   JsonDocument doc(&spy);
 
   SECTION("Quoted string, first member") {
-    REQUIRE(deserializeJson(doc, "{\"example\":1}") ==
-            DeserializationError::NoMemory);
+    timebomb.setCountdown(0);
+
+    auto error = deserializeJson(doc, "{\"example\":1}");
+
+    REQUIRE(error == DeserializationError::NoMemory);
     REQUIRE(spy.log() == AllocatorLog{
                              AllocateFail(sizeofStringBuffer()),
                          });
@@ -134,21 +137,26 @@ TEST_CASE("Allocation of the key fails") {
 
   SECTION("Quoted string, second member") {
     timebomb.setCountdown(3);
-    REQUIRE(deserializeJson(doc, "{\"hello\":1,\"world\"}") ==
-            DeserializationError::NoMemory);
+
+    auto error = deserializeJson(doc, "{\"hello\":1,\"world\"}");
+
+    REQUIRE(error == DeserializationError::NoMemory);
     REQUIRE(spy.log() ==
             AllocatorLog{
                 Allocate(sizeofStringBuffer()),
                 Allocate(sizeofPool()),
                 Reallocate(sizeofStringBuffer(), sizeofString("hello")),
                 AllocateFail(sizeofStringBuffer()),
-                ReallocateFail(sizeofPool(), sizeofObject(1)),
+                Reallocate(sizeofPool(), sizeofObject(1)),
             });
   }
 
   SECTION("Non-Quoted string, first member") {
-    REQUIRE(deserializeJson(doc, "{example:1}") ==
-            DeserializationError::NoMemory);
+    timebomb.setCountdown(0);
+
+    auto error = deserializeJson(doc, "{example:1}");
+
+    REQUIRE(error == DeserializationError::NoMemory);
     REQUIRE(spy.log() == AllocatorLog{
                              AllocateFail(sizeofStringBuffer()),
                          });
@@ -156,15 +164,17 @@ TEST_CASE("Allocation of the key fails") {
 
   SECTION("Non-Quoted string, second member") {
     timebomb.setCountdown(3);
-    REQUIRE(deserializeJson(doc, "{hello:1,world}") ==
-            DeserializationError::NoMemory);
+
+    auto error = deserializeJson(doc, "{hello:1,world}");
+
+    REQUIRE(error == DeserializationError::NoMemory);
     REQUIRE(spy.log() ==
             AllocatorLog{
                 Allocate(sizeofStringBuffer()),
                 Allocate(sizeofPool()),
                 Reallocate(sizeofStringBuffer(), sizeofString("hello")),
                 AllocateFail(sizeofStringBuffer()),
-                ReallocateFail(sizeofPool(), sizeofObject(1)),
+                Reallocate(sizeofPool(), sizeofObject(1)),
             });
   }
 }

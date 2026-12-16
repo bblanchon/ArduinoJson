@@ -284,7 +284,7 @@ TEST_CASE("deserialize JSON array") {
 }
 
 TEST_CASE("deserialize JSON array under memory constraints") {
-  TimebombAllocator timebomb(100);
+  TimebombAllocator timebomb;
   SpyingAllocator spy(&timebomb);
   JsonDocument doc(&spy);
 

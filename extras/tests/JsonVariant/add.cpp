@@ -82,7 +82,7 @@ TEST_CASE("JsonObject::add(JsonObject) ") {
   JsonDocument doc1;
   doc1["hello"_s] = "world"_s;
 
-  TimebombAllocator allocator(10);
+  TimebombAllocator allocator;
   SpyingAllocator spy(&allocator);
   JsonDocument doc2(&spy);
   JsonVariant variant = doc2.to<JsonVariant>();

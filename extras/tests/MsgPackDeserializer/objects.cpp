@@ -8,7 +8,7 @@
 #include "Allocators.hpp"
 
 TEST_CASE("deserializeMsgPack(): objects") {
-  TimebombAllocator timebomb(1000);
+  TimebombAllocator timebomb;
   SpyingAllocator spy(&timebomb);
   JsonDocument doc(&spy);
 
@@ -183,7 +183,7 @@ TEST_CASE("deserializeMsgPack(): objects") {
                                  Allocate(sizeofString("Hello")),
                                  Allocate(sizeofPool()),
                                  AllocateFail(sizeofString("World")),
-                                 ReallocateFail(sizeofPool(), sizeofPool(2)),
+                                 Reallocate(sizeofPool(), sizeofPool(2)),
                              });
       }
     }
@@ -267,7 +267,7 @@ TEST_CASE("deserializeMsgPack(): objects") {
                                Allocate(sizeofString("Hello")),
                                Allocate(sizeofPool()),
                                AllocateFail(sizeofString("World")),
-                               ReallocateFail(sizeofPool(), sizeofPool(2)),
+                               Reallocate(sizeofPool(), sizeofPool(2)),
                            });
     }
   }

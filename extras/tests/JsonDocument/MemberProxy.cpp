@@ -387,7 +387,7 @@ TEST_CASE("Deduplicate keys") {
 }
 
 TEST_CASE("MemberProxy under memory constraints") {
-  TimebombAllocator timebomb(1);
+  TimebombAllocator timebomb;
   SpyingAllocator spy(&timebomb);
   JsonDocument doc(&spy);
 

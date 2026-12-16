@@ -218,7 +218,7 @@ TEST_CASE("JsonObject::add(JsonObject) ") {
   JsonDocument doc1;
   doc1["key1"_s] = "value1"_s;
 
-  TimebombAllocator allocator(10);
+  TimebombAllocator allocator;
   SpyingAllocator spy(&allocator);
   JsonDocument doc2(&spy);
   JsonArray array = doc2.to<JsonArray>();
