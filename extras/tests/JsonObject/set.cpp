@@ -8,6 +8,9 @@
 #include "Allocators.hpp"
 #include "Literals.hpp"
 
+using ArduinoJson::detail::sizeofPool;
+using ArduinoJson::detail::sizeofString;
+
 TEST_CASE("JsonObject::set()") {
   SpyingAllocator spy;
   JsonDocument doc1(&spy);

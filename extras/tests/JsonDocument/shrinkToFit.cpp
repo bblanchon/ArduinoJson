@@ -13,6 +13,8 @@
 
 using ArduinoJson::detail::sizeofArray;
 using ArduinoJson::detail::sizeofObject;
+using ArduinoJson::detail::sizeofPool;
+using ArduinoJson::detail::sizeofString;
 
 class ArmoredAllocator : public Allocator {
  public:

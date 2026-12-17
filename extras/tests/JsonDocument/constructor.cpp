@@ -8,6 +8,10 @@
 #include "Allocators.hpp"
 #include "Literals.hpp"
 
+using ArduinoJson::detail::sizeofPool;
+using ArduinoJson::detail::sizeofString;
+using ArduinoJson::detail::sizeofStringBuffer;
+
 TEST_CASE("JsonDocument constructor") {
   SpyingAllocator spyingAllocator;
 

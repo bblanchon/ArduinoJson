@@ -19,6 +19,8 @@
 #endif
 
 using ArduinoJson::detail::sizeofArray;
+using ArduinoJson::detail::sizeofPool;
+using ArduinoJson::detail::sizeofString;
 
 TEST_CASE("string_view") {
   SpyingAllocator spy;

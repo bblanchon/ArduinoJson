@@ -11,6 +11,9 @@
 #include "Allocators.hpp"
 
 using ArduinoJson::detail::sizeofArray;
+using ArduinoJson::detail::sizeofPool;
+using ArduinoJson::detail::sizeofString;
+using ArduinoJson::detail::sizeofStringBuffer;
 
 struct PrintOneCharacterAtATime {
   static size_t printStringTo(const std::string& s, Print& p) {

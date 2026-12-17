@@ -7,6 +7,8 @@
 
 #include "Allocators.hpp"
 
+using ArduinoJson::detail::sizeofPool;
+
 TEST_CASE("JsonArray::clear()") {
   SECTION("No-op on null JsonArray") {
     JsonArray array;

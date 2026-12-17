@@ -10,6 +10,7 @@
 #include "Literals.hpp"
 
 using ArduinoJson::detail::sizeofArray;
+using ArduinoJson::detail::sizeofString;
 
 TEST_CASE("JsonVariant::remove(int)") {
   SpyingAllocator spy;

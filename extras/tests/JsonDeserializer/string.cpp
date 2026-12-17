@@ -10,6 +10,9 @@
 
 using ArduinoJson::detail::sizeofArray;
 using ArduinoJson::detail::sizeofObject;
+using ArduinoJson::detail::sizeofPool;
+using ArduinoJson::detail::sizeofString;
+using ArduinoJson::detail::sizeofStringBuffer;
 
 TEST_CASE("Valid JSON strings value") {
   struct TestCase {

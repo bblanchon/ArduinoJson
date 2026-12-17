@@ -281,6 +281,10 @@ class TimebombAllocator : public ArduinoJson::Allocator {
 };
 }  // namespace
 
+// Put the following function in the ArduinoJson namespace because they depend
+// on the library configuration
+ARDUINOJSON_BEGIN_PRIVATE_NAMESPACE
+
 inline size_t sizeofPoolList(size_t n = ARDUINOJSON_INITIAL_POOL_COUNT) {
   using namespace ArduinoJson::detail;
   return sizeof(MemoryPool<VariantData>) * n;
@@ -308,3 +312,5 @@ inline size_t sizeofStringBuffer(size_t iteration = 1) {
   ARDUINOJSON_ASSERT(n <= StringNode::maxLength);
   return StringNode::sizeForLength(static_cast<StringNode::length_type>(n));
 }
+
+ARDUINOJSON_END_PRIVATE_NAMESPACE

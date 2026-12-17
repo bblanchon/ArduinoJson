@@ -7,6 +7,9 @@
 
 #include "Allocators.hpp"
 
+using ArduinoJson::detail::sizeofPool;
+using ArduinoJson::detail::sizeofString;
+
 TEST_CASE("deserializeMsgPack(): arrays") {
   TimebombAllocator timebomb;
   SpyingAllocator spy(&timebomb);

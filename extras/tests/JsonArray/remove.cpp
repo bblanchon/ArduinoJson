@@ -7,6 +7,8 @@
 
 #include "Allocators.hpp"
 
+using ArduinoJson::detail::sizeofPool;
+
 TEST_CASE("JsonArray::remove()") {
   JsonDocument doc;
   JsonArray array = doc.to<JsonArray>();

@@ -12,6 +12,7 @@
 #include "Literals.hpp"
 
 using ArduinoJson::detail::sizeofString;
+using ArduinoJson::detail::sizeofStringBuffer;
 
 TEST_CASE("ARDUINOJSON_STRING_LENGTH_SIZE == 2") {
   SpyingAllocator spy;

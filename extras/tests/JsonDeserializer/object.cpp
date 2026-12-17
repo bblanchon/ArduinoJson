@@ -9,6 +9,9 @@
 #include "Literals.hpp"
 
 using ArduinoJson::detail::sizeofObject;
+using ArduinoJson::detail::sizeofPool;
+using ArduinoJson::detail::sizeofString;
+using ArduinoJson::detail::sizeofStringBuffer;
 
 TEST_CASE("deserialize JSON object") {
   SpyingAllocator spy;

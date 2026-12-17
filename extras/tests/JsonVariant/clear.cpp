@@ -9,6 +9,8 @@
 #include "Allocators.hpp"
 #include "Literals.hpp"
 
+using ArduinoJson::detail::sizeofString;
+
 TEST_CASE("JsonVariant::clear()") {
   SpyingAllocator spy;
   JsonDocument doc(&spy);

@@ -8,6 +8,8 @@
 
 #include "Literals.hpp"
 
+using ArduinoJson::detail::sizeofString;
+
 TEST_CASE("JsonVariant::set(JsonVariant)") {
   KillswitchAllocator killswitch;
   SpyingAllocator spyingAllocator(&killswitch);
