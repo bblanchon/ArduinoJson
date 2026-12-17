@@ -2,4 +2,9 @@ FROM ubuntu:22.04
 
 RUN apt-get update
 RUN apt-get install -y cmake git clang-14 libc++-14-dev libc++abi-14-dev
-ENV CC=clang-14 CXX=clang++-14
+
+RUN for f in /usr/lib/llvm-14/bin/*; do \
+    update-alternatives --install /usr/bin/$(basename $f) $(basename $f) $f 100; \
+    done
+
+ENV CC=clang CXX=clang++
