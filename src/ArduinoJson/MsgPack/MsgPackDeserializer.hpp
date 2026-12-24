@@ -171,8 +171,11 @@ class MsgPackDeserializer {
         return skipBytes(size);
     }
 
-    if (isExtension)
-      size++;  // to include the type
+    if (isExtension) {
+      if (size == size_t(-1))                   // integer overflow
+        return DeserializationError::NoMemory;  // (not testable on 64-bit)
+      size++;                                   // to include the type
+    }
 
     if (allowValue)
       return readRawString(variant, header, uint8_t(1 + sizeBytes), size);
