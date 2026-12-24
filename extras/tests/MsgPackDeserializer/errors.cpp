@@ -200,6 +200,17 @@ TEST_CASE(
   }
 }
 
+TEST_CASE("deserializeMsgPack() returns NoMemory for oversized extension") {
+  JsonDocument doc;
+
+  SECTION("ext 32 with maximum size") {
+    // On 32-bit platforms, adding the type byte to this size would overflow
+    // size_t and make the truncated payload look complete.
+    auto err = deserializeMsgPack(doc, "\x91\xc9\xff\xff\xff\xff\x01", 7);
+    REQUIRE(err == DeserializationError::NoMemory);
+  }
+}
+
 TEST_CASE(
     "deserializeMsgPack() returns NoMemory if extension allocation fails") {
   JsonDocument doc(FailingAllocator::instance());
