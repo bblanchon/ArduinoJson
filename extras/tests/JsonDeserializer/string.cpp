@@ -195,6 +195,24 @@ TEST_CASE("String allocation fails") {
   }
 }
 
+TEST_CASE("Shrinking a string fails") {
+  // Make each allocation fail in turn, including the reallocate() calls
+  // that shrink a string buffer to its final size (issue #2236).
+  for (int countdown = 0; countdown < 10; countdown++) {
+    TimebombAllocator timebomb(countdown);
+    JsonDocument doc(&timebomb);
+
+    auto error =
+        deserializeJson(doc, "{\"name\":\"a value that is not tiny\"}");
+
+    CAPTURE(countdown);
+    REQUIRE((error == DeserializationError::Ok ||
+             error == DeserializationError::NoMemory));
+    if (error == DeserializationError::Ok)
+      CHECK(doc["name"].as<std::string>() == "a value that is not tiny");
+  }
+}
+
 TEST_CASE("Deduplicate values") {
   SpyingAllocator spy;
   JsonDocument doc(&spy);

@@ -49,9 +49,17 @@ struct StringNode {
     ARDUINOJSON_ASSERT(node != nullptr);
     StringNode* newNode = reinterpret_cast<StringNode*>(
         allocator->reallocate(node, sizeForLength(length)));
-    if (newNode)
+    if (newNode) {
       newNode->length = length;
-    return newNode;
+      return newNode;
+    }
+    // A failed reallocate() leaves the original block untouched, so when
+    // shrinking we can simply keep it and only adjust the length.
+    if (length <= node->length) {
+      node->length = length;
+      return node;
+    }
+    return nullptr;
   }
 
   static void destroy(StringNode* node, Allocator* allocator) {
