@@ -121,11 +121,15 @@ class ResourceManager {
     return node;
   }
 
-  StringNode* resizeString(StringNode* node, StringNode::length_type length) {
-    node = StringNode::resize(node, length, allocator_);
+  StringNode* growString(StringNode* node, StringNode::length_type length) {
+    node = StringNode::grow(node, length, allocator_);
     if (!node)
       overflowed_ = true;
     return node;
+  }
+
+  StringNode* shrinkString(StringNode* node, StringNode::length_type length) {
+    return StringNode::shrink(node, length, allocator_);
   }
 
   void destroyString(StringNode* node) {

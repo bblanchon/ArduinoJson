@@ -40,8 +40,7 @@ class StringBuilder {
     StringNode* node = resources_->getString(adaptString(p, size_));
     if (!node) {
       if (node_->length != size_) {
-        node = resources_->resizeString(node_, size_);
-        ARDUINOJSON_ASSERT(node != nullptr);  // realloc to smaller can't fail
+        node = resources_->shrinkString(node_, size_);
       } else {
         node = node_;
       }
@@ -73,7 +72,7 @@ class StringBuilder {
     auto capacity = node->length;
     if (capacity == size_) {
       if (capacity <= (StringNode::maxLength - 1) / 2)
-        node = resources_->resizeString(
+        node = resources_->growString(
             node, static_cast<StringNode::length_type>(capacity * 2 + 1));
       else {
         node = nullptr;

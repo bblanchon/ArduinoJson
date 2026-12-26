@@ -141,10 +141,12 @@ class MemoryPoolList {
     if (count_ > 0)
       pools_[count_ - 1].shrinkToFit(allocator);
     if (pools_ != preallocatedPools_ && count_ != capacity_) {
-      pools_ = static_cast<Pool*>(
+      auto newPools = static_cast<Pool*>(
           allocator->reallocate(pools_, count_ * sizeof(Pool)));
-      ARDUINOJSON_ASSERT(pools_ != nullptr);  // realloc to smaller can't fail
-      capacity_ = count_;
+      if (newPools) {
+        pools_ = newPools;
+        capacity_ = count_;
+      }
     }
   }
 
