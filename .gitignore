@@ -12,6 +12,7 @@
 .vs/
 .zed/
 /out/
+CMakeUserPresets.json
 
 # Used by CI for Particle
 /src/*.ino
