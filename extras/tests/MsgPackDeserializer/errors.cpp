@@ -202,7 +202,8 @@ TEST_CASE(
 
 TEST_CASE(
     "deserializeMsgPack() returns NoMemory if extension allocation fails") {
-  JsonDocument doc(FailingAllocator::instance());
+  TimebombAllocator allocator(0);
+  JsonDocument doc(&allocator);
 
   SECTION("uint32_t should pass") {
     auto err = deserializeMsgPack(doc, "\xceXXXX");

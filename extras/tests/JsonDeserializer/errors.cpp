@@ -124,7 +124,8 @@ TEST_CASE("deserializeJson() returns NoMemory if string length overflows") {
 }
 
 TEST_CASE("deserializeJson() returns NoMemory if 8-bit slot allocation fails") {
-  JsonDocument doc(FailingAllocator::instance());
+  TimebombAllocator timebomb(0);
+  JsonDocument doc(&timebomb);
 
   SECTION("uint32_t should pass") {
     auto err = deserializeJson(doc, "4294967295");

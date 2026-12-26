@@ -20,7 +20,8 @@ static StringNode* saveString(ResourceManager& resources, const char* s,
 }
 
 TEST_CASE("ResourceManager::saveString()") {
-  ResourceManager resources;
+  TimebombAllocator timebomb;
+  ResourceManager resources(&timebomb);
 
   SECTION("Duplicates different strings") {
     auto a = saveString(resources, "hello");
@@ -64,7 +65,7 @@ TEST_CASE("ResourceManager::saveString()") {
   }
 
   SECTION("Returns NULL when allocation fails") {
-    ResourceManager pool2(FailingAllocator::instance());
-    REQUIRE(saveString(pool2, "a") == nullptr);
+    timebomb.setCountdown(0);
+    REQUIRE(saveString(resources, "a") == nullptr);
   }
 }

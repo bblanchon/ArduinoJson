@@ -250,7 +250,8 @@ TEST_CASE("JsonVariant::set() when there is enough memory") {
 }
 
 TEST_CASE("JsonVariant::set() with not enough memory") {
-  JsonDocument doc(FailingAllocator::instance());
+  TimebombAllocator timebomb(0);
+  JsonDocument doc(&timebomb);
 
   JsonVariant v = doc.to<JsonVariant>();
 

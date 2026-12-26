@@ -54,9 +54,11 @@ struct PrintableString : public Printable {
 };
 
 TEST_CASE("Printable") {
+  TimebombAllocator timebomb;
+  SpyingAllocator spy(&timebomb);
+  JsonDocument doc(&spy);
+
   SECTION("Doesn't overflow") {
-    SpyingAllocator spy;
-    JsonDocument doc(&spy);
     const char* value = "example";
 
     doc.set(666);  // to make sure we override the value
@@ -89,8 +91,7 @@ TEST_CASE("Printable") {
   }
 
   SECTION("First allocation fails") {
-    SpyingAllocator spy(FailingAllocator::instance());
-    JsonDocument doc(&spy);
+    timebomb.setCountdown(0);
     const char* value = "hello world";
 
     doc.set(666);  // to make sure we override the value
@@ -125,9 +126,7 @@ TEST_CASE("Printable") {
   }
 
   SECTION("Reallocation fails") {
-    TimebombAllocator timebomb(1);
-    SpyingAllocator spy(&timebomb);
-    JsonDocument doc(&spy);
+    timebomb.setCountdown(1);
     const char* value = "Lorem ipsum dolor sit amet, cons";  // > 31 chars
 
     doc.set(666);  // to make sure we override the value
@@ -176,8 +175,6 @@ TEST_CASE("Printable") {
   }
 
   SECTION("String deduplication") {
-    SpyingAllocator spy;
-    JsonDocument doc(&spy);
     doc.add(PrintableString<PrintOneCharacterAtATime>("Hello World!"));
     doc.add(PrintableString<PrintAllAtOnce>("Hello World!"));
     REQUIRE(doc.size() == 2);

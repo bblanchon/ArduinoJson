@@ -12,9 +12,10 @@
 using namespace ArduinoJson::detail;
 
 TEST_CASE("ResourceManager::allocVariant()") {
-  SECTION("Returns different pointer") {
-    ResourceManager resources;
+  TimebombAllocator timebomb;
+  ResourceManager resources(&timebomb);
 
+  SECTION("Returns different pointer") {
     auto s1 = resources.allocVariant();
     REQUIRE(s1.ptr() != nullptr);
     auto s2 = resources.allocVariant();
@@ -24,8 +25,6 @@ TEST_CASE("ResourceManager::allocVariant()") {
   }
 
   SECTION("Returns the same slot after calling freeVariant()") {
-    ResourceManager resources;
-
     auto s1 = resources.allocVariant();
     auto s2 = resources.allocVariant();
     resources.freeVariant(s1);
@@ -42,14 +41,12 @@ TEST_CASE("ResourceManager::allocVariant()") {
   }
 
   SECTION("Returns aligned pointers") {
-    ResourceManager resources;
-
     REQUIRE(isAligned(resources.allocVariant().ptr()));
     REQUIRE(isAligned(resources.allocVariant().ptr()));
   }
 
   SECTION("Returns null if pool list allocation fails") {
-    ResourceManager resources(FailingAllocator::instance());
+    timebomb.setCountdown(0);
 
     auto variant = resources.allocVariant();
     REQUIRE(variant.id() == NULL_SLOT);
@@ -57,18 +54,17 @@ TEST_CASE("ResourceManager::allocVariant()") {
   }
 
   SECTION("Returns null if pool allocation fails") {
-    ResourceManager resources(FailingAllocator::instance());
-
+    timebomb.setCountdown(0);
     resources.allocVariant();
 
+    timebomb.setCountdown(0);
     auto variant = resources.allocVariant();
+
     REQUIRE(variant.id() == NULL_SLOT);
     REQUIRE(variant.ptr() == nullptr);
   }
 
   SECTION("Try overflow pool counter") {
-    ResourceManager resources;
-
     // this test assumes SlotId is 8-bit; otherwise it consumes a lot of memory
     // tyhe GitHub Workflow gets killed
     REQUIRE(NULL_SLOT == 255);

@@ -183,7 +183,8 @@ TEST_CASE("Allocation of the key fails") {
 }
 
 TEST_CASE("String allocation fails") {
-  SpyingAllocator spy(FailingAllocator::instance());
+  TimebombAllocator timebomb(0);
+  SpyingAllocator spy(&timebomb);
   JsonDocument doc(&spy);
 
   SECTION("Input is const char*") {
