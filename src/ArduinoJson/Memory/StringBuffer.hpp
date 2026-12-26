@@ -66,8 +66,7 @@ class StringBuffer {
     }
 
     if (node_->length != size_) {
-      node = resources_->resizeString(node_, size_);
-      ARDUINOJSON_ASSERT(node != nullptr);  // realloc to smaller can't fail
+      node = resources_->shrinkString(node_, size_);
     } else {
       node = node_;
     }

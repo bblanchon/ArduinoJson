@@ -44,14 +44,27 @@ struct StringNode {
     return node;
   }
 
-  static StringNode* resize(StringNode* node, length_type length,
-                            Allocator* allocator) {
+  static StringNode* grow(StringNode* node, length_type length,
+                          Allocator* allocator) {
     ARDUINOJSON_ASSERT(node != nullptr);
+    ARDUINOJSON_ASSERT(node->length < length);
     StringNode* newNode = reinterpret_cast<StringNode*>(
         allocator->reallocate(node, sizeForLength(length)));
     if (newNode)
       newNode->length = length;
     return newNode;
+  }
+
+  static StringNode* shrink(StringNode* node, length_type length,
+                            Allocator* allocator) {
+    ARDUINOJSON_ASSERT(node != nullptr);
+    ARDUINOJSON_ASSERT(node->length > length);
+    StringNode* newNode = reinterpret_cast<StringNode*>(
+        allocator->reallocate(node, sizeForLength(length)));
+    if (newNode)
+      node = newNode;
+    node->length = length;
+    return node;
   }
 
   static void destroy(StringNode* node, Allocator* allocator) {

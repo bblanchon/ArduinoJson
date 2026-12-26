@@ -66,6 +66,22 @@ TEST_CASE("StringBuilder") {
             });
   }
 
+  SECTION("Shrinking realloc fails") {
+    str.startString();
+    str.append("hello");
+    REQUIRE(str.isValid() == true);
+    REQUIRE(str.str() == "hello");
+
+    timebomb.setCountdown(0);
+    str.save(&data);
+    REQUIRE(resources.overflowed() == false);
+    REQUIRE(spyingAllocator.log() ==
+            AllocatorLog{
+                Allocate(sizeofStringBuffer()),
+                ReallocateFail(sizeofStringBuffer(), sizeofString("hello")),
+            });
+  }
+
   SECTION("Long string needs reallocation") {
     const char* lorem =
         "Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do "
