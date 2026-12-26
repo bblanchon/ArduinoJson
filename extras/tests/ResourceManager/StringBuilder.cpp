@@ -15,34 +15,34 @@ TEST_CASE("StringBuilder") {
   TimebombAllocator timebomb;
   SpyingAllocator spyingAllocator(&timebomb);
   ResourceManager resources(&spyingAllocator);
+  StringBuilder str(&resources);
+  VariantData data;
 
   SECTION("Empty string") {
-    StringBuilder str(&resources);
-    VariantData data;
-
     str.startString();
     str.save(&data);
 
     REQUIRE(resources.overflowed() == false);
-    REQUIRE(spyingAllocator.log() == AllocatorLog{
-                                         Allocate(sizeofStringBuffer()),
-                                     });
+    REQUIRE(spyingAllocator.log() ==
+            AllocatorLog{
+                Allocate(sizeofStringBuffer()),
+                // Don't deallocate; buffer can be reused by the next string.
+            });
     REQUIRE(data.type == VariantType::TinyString);
   }
 
   SECTION("Tiny string") {
-    StringBuilder str(&resources);
-
     str.startString();
     str.append("url");
 
     REQUIRE(str.isValid() == true);
     REQUIRE(str.str() == "url");
-    REQUIRE(spyingAllocator.log() == AllocatorLog{
-                                         Allocate(sizeofStringBuffer()),
-                                     });
+    REQUIRE(spyingAllocator.log() ==
+            AllocatorLog{
+                Allocate(sizeofStringBuffer()),
+                // Don't deallocate; buffer can be reused by the next string.
+            });
 
-    VariantData data;
     str.save(&data);
 
     REQUIRE(resources.overflowed() == false);
@@ -51,42 +51,44 @@ TEST_CASE("StringBuilder") {
   }
 
   SECTION("Short string fits in first allocation") {
-    StringBuilder str(&resources);
-
     str.startString();
     str.append("hello");
-
     REQUIRE(str.isValid() == true);
     REQUIRE(str.str() == "hello");
+
+    str.save(&data);
+    REQUIRE(data.type == VariantType::LongString);
     REQUIRE(resources.overflowed() == false);
-    REQUIRE(spyingAllocator.log() == AllocatorLog{
-                                         Allocate(sizeofStringBuffer()),
-                                     });
+    REQUIRE(spyingAllocator.log() ==
+            AllocatorLog{
+                Allocate(sizeofStringBuffer()),
+                Reallocate(sizeofStringBuffer(), sizeofString("hello")),
+            });
   }
 
   SECTION("Long string needs reallocation") {
-    StringBuilder str(&resources);
     const char* lorem =
         "Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do "
         "eiusmod tempor incididunt ut labore et dolore magna aliqua.";
 
     str.startString();
     str.append(lorem);
-
     REQUIRE(str.isValid() == true);
     REQUIRE(str.str() == lorem);
+
+    str.save(&data);
+    REQUIRE(data.type == VariantType::LongString);
     REQUIRE(resources.overflowed() == false);
     REQUIRE(spyingAllocator.log() ==
             AllocatorLog{
                 Allocate(sizeofStringBuffer(1)),
                 Reallocate(sizeofStringBuffer(1), sizeofStringBuffer(2)),
                 Reallocate(sizeofStringBuffer(2), sizeofStringBuffer(3)),
+                Reallocate(sizeofStringBuffer(3), sizeofString(lorem)),
             });
   }
 
   SECTION("Realloc fails") {
-    StringBuilder str(&resources);
-
     str.startString();
     timebomb.setCountdown(0);
     str.append(
@@ -104,8 +106,6 @@ TEST_CASE("StringBuilder") {
   }
 
   SECTION("Initial allocation fails") {
-    StringBuilder str(&resources);
-
     timebomb.setCountdown(0);
     str.startString();
 
