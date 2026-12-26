@@ -12,8 +12,8 @@ using namespace ArduinoJson;
 using namespace ArduinoJson::detail;
 
 TEST_CASE("StringBuilder") {
-  KillswitchAllocator killswitch;
-  SpyingAllocator spyingAllocator(&killswitch);
+  TimebombAllocator timebomb;
+  SpyingAllocator spyingAllocator(&timebomb);
   ResourceManager resources(&spyingAllocator);
 
   SECTION("Empty string") {
@@ -88,7 +88,7 @@ TEST_CASE("StringBuilder") {
     StringBuilder str(&resources);
 
     str.startString();
-    killswitch.on();
+    timebomb.setCountdown(0);
     str.append(
         "Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do "
         "eiusmod tempor incididunt ut labore et dolore magna aliqua.");
@@ -106,7 +106,7 @@ TEST_CASE("StringBuilder") {
   SECTION("Initial allocation fails") {
     StringBuilder str(&resources);
 
-    killswitch.on();
+    timebomb.setCountdown(0);
     str.startString();
 
     REQUIRE(str.isValid() == false);

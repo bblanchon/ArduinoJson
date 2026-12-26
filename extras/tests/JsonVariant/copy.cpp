@@ -11,8 +11,8 @@
 using ArduinoJson::detail::sizeofString;
 
 TEST_CASE("JsonVariant::set(JsonVariant)") {
-  KillswitchAllocator killswitch;
-  SpyingAllocator spyingAllocator(&killswitch);
+  TimebombAllocator timebomb;
+  SpyingAllocator spyingAllocator(&timebomb);
   JsonDocument doc1(&spyingAllocator);
   JsonDocument doc2(&spyingAllocator);
   JsonVariant var1 = doc1.to<JsonVariant>();
@@ -66,7 +66,7 @@ TEST_CASE("JsonVariant::set(JsonVariant)") {
   SECTION("fails gracefully if string allocation fails") {
     char str[] = "hello!!";
     var1.set(str);
-    killswitch.on();
+    timebomb.setCountdown(0);
     spyingAllocator.clearLog();
 
     var2.set(var1);
@@ -124,7 +124,7 @@ TEST_CASE("JsonVariant::set(JsonVariant)") {
 
   SECTION("fails gracefully if raw string allocation fails") {
     var1.set(serialized("hello!!"_s));
-    killswitch.on();
+    timebomb.setCountdown(0);
     spyingAllocator.clearLog();
 
     var2.set(var1);

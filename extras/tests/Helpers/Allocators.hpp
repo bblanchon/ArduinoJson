@@ -203,35 +203,6 @@ class SpyingAllocator : public ArduinoJson::Allocator {
   size_t allocatedBytes_ = 0;
 };
 
-class KillswitchAllocator : public ArduinoJson::Allocator {
- public:
-  KillswitchAllocator(
-      Allocator* upstream = ArduinoJson::detail::DefaultAllocator::instance())
-      : working_(true), upstream_(upstream) {}
-  virtual ~KillswitchAllocator() {}
-
-  void* allocate(size_t n) override {
-    return working_ ? upstream_->allocate(n) : 0;
-  }
-
-  void deallocate(void* p) override {
-    upstream_->deallocate(p);
-  }
-
-  void* reallocate(void* ptr, size_t n) override {
-    return working_ ? upstream_->reallocate(ptr, n) : 0;
-  }
-
-  // Turn the killswitch on, so all allocation fail
-  void on() {
-    working_ = false;
-  }
-
- private:
-  bool working_;
-  Allocator* upstream_;
-};
-
 class TimebombAllocator : public ArduinoJson::Allocator {
  public:
   TimebombAllocator(
