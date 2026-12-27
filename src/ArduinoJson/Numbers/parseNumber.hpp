@@ -135,6 +135,8 @@ inline Number parseNumber(const char* s) {
   if (!isdigit(*s) && *s != '.')
     return Number();
 
+  bool hasMantissaDigit = isdigit(*s);
+
   mantissa_t mantissa = 0;
   exponent_t exponent_offset = 0;
   const mantissa_t maxUint = JsonUInt(-1);
@@ -177,6 +179,7 @@ inline Number parseNumber(const char* s) {
   if (*s == '.') {
     s++;
     while (isdigit(*s)) {
+      hasMantissaDigit = true;
       if (mantissa < traits::mantissa_max / 10) {
         mantissa = mantissa * 10 + uint8_t(*s - '0');
         exponent_offset--;
@@ -184,6 +187,9 @@ inline Number parseNumber(const char* s) {
       s++;
     }
   }
+
+  if (!hasMantissaDigit)
+    return Number();
 
   int exponent = 0;
   if (*s == 'e' || *s == 'E') {
@@ -195,6 +201,9 @@ inline Number parseNumber(const char* s) {
     } else if (*s == '+') {
       s++;
     }
+
+    if (!isdigit(*s))
+      return Number();
 
     while (isdigit(*s)) {
       exponent = exponent * 10 + (*s - '0');

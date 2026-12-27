@@ -50,6 +50,12 @@ TEST_CASE("Invalid value") {
   REQUIRE(result.type() == NumberType::Invalid);
 }
 
+TEST_CASE("Number with missing digits") {
+  REQUIRE(parseNumber("1e").type() == NumberType::Invalid);
+  REQUIRE(parseNumber("1e+").type() == NumberType::Invalid);
+  REQUIRE(parseNumber(".").type() == NumberType::Invalid);
+}
+
 TEST_CASE("float") {
   auto result = parseNumber("3.402823e38");
 
