@@ -85,9 +85,8 @@ TEST_CASE("JsonObject::add(JsonObject) ") {
   JsonDocument doc1;
   doc1["hello"_s] = "world"_s;
 
-  TimebombAllocator allocator;
-  SpyingAllocator spy(&allocator);
-  JsonDocument doc2(&spy);
+  TestAllocator allocator;
+  JsonDocument doc2(&allocator);
   JsonVariant variant = doc2.to<JsonVariant>();
 
   SECTION("success") {
@@ -95,37 +94,37 @@ TEST_CASE("JsonObject::add(JsonObject) ") {
 
     REQUIRE(result == true);
     REQUIRE(doc2.as<std::string>() == "[{\"hello\":\"world\"}]");
-    REQUIRE(spy.log() == AllocatorLog{
-                             Allocate(sizeofPool()),
-                             Allocate(sizeofString("hello")),
-                             Allocate(sizeofString("world")),
-                         });
+    REQUIRE(allocator.log() == AllocatorLog{
+                                   Allocate(sizeofPool()),
+                                   Allocate(sizeofString("hello")),
+                                   Allocate(sizeofString("world")),
+                               });
   }
 
   SECTION("partial failure") {  // issue #2081
-    allocator.setCountdown(2);
+    allocator.setTimebomb(2);
 
     bool result = variant.add(doc1.as<JsonObject>());
 
     REQUIRE(result == false);
     REQUIRE(doc2.as<std::string>() == "[]");
-    REQUIRE(spy.log() == AllocatorLog{
-                             Allocate(sizeofPool()),
-                             Allocate(sizeofString("hello")),
-                             AllocateFail(sizeofString("world")),
-                             Deallocate(sizeofString("hello")),
-                         });
+    REQUIRE(allocator.log() == AllocatorLog{
+                                   Allocate(sizeofPool()),
+                                   Allocate(sizeofString("hello")),
+                                   AllocateFail(sizeofString("world")),
+                                   Deallocate(sizeofString("hello")),
+                               });
   }
 
   SECTION("complete failure") {
-    allocator.setCountdown(0);
+    allocator.setTimebomb(0);
 
     bool result = variant.add(doc1.as<JsonObject>());
 
     REQUIRE(result == false);
     REQUIRE(doc2.as<std::string>() == "[]");
-    REQUIRE(spy.log() == AllocatorLog{
-                             AllocateFail(sizeofPool()),
-                         });
+    REQUIRE(allocator.log() == AllocatorLog{
+                                   AllocateFail(sizeofPool()),
+                               });
   }
 }

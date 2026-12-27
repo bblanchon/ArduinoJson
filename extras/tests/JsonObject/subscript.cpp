@@ -12,8 +12,8 @@ using ArduinoJson::detail::sizeofPool;
 using ArduinoJson::detail::sizeofString;
 
 TEST_CASE("JsonObject::operator[]") {
-  SpyingAllocator spy;
-  JsonDocument doc(&spy);
+  TestAllocator allocator;
+  JsonDocument doc(&allocator);
   JsonObject obj = doc.to<JsonObject>();
 
   SECTION("int") {
@@ -106,11 +106,11 @@ TEST_CASE("JsonObject::operator[]") {
   }
   SECTION("should duplicate key and value strings") {
     obj["hello"] = "world";
-    REQUIRE(spy.log() == AllocatorLog{
-                             Allocate(sizeofPool()),
-                             Allocate(sizeofString("hello")),
-                             Allocate(sizeofString("world")),
-                         });
+    REQUIRE(allocator.log() == AllocatorLog{
+                                   Allocate(sizeofPool()),
+                                   Allocate(sizeofString("hello")),
+                                   Allocate(sizeofString("world")),
+                               });
   }
 
   SECTION("should ignore null key") {

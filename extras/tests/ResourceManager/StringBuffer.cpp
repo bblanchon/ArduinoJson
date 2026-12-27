@@ -12,9 +12,8 @@
 using namespace ArduinoJson::detail;
 
 TEST_CASE("StringBuffer") {
-  TimebombAllocator timebomb;
-  SpyingAllocator spy(&timebomb);
-  ResourceManager resources(&spy);
+  TestAllocator allocator;
+  ResourceManager resources(&allocator);
   StringBuffer sb(&resources);
   VariantData variant;
 
@@ -57,9 +56,9 @@ TEST_CASE("StringBuffer") {
 
     REQUIRE(variant.type == VariantType::LongString);
     REQUIRE(variant.asString() == "hello!");
-    REQUIRE(spy.log() == AllocatorLog{
-                             Allocate(sizeofString(6)),
-                         });
+    REQUIRE(allocator.log() == AllocatorLog{
+                                   Allocate(sizeofString(6)),
+                               });
   }
 
   SECTION("Long string, shrink succeeds") {
@@ -70,24 +69,26 @@ TEST_CASE("StringBuffer") {
 
     REQUIRE(variant.type == VariantType::LongString);
     REQUIRE(variant.asString() == "hello!");
-    REQUIRE(spy.log() == AllocatorLog{
-                             Allocate(sizeofString(100)),
-                             Reallocate(sizeofString(100), sizeofString(6)),
-                         });
+    REQUIRE(allocator.log() ==
+            AllocatorLog{
+                Allocate(sizeofString(100)),
+                Reallocate(sizeofString(100), sizeofString(6)),
+            });
   }
 
   SECTION("Long string, shrink fails") {
     auto ptr = sb.reserve(100);
-    timebomb.setCountdown(0);
+    allocator.setTimebomb(0);
     sb.reserve(6);
     strcpy(ptr, "hello!");
     sb.save(&variant);
 
     REQUIRE(variant.type == VariantType::LongString);
     REQUIRE(variant.asString() == "hello!");
-    REQUIRE(spy.log() == AllocatorLog{
-                             Allocate(sizeofString(100)),
-                             ReallocateFail(sizeofString(100), sizeofString(6)),
-                         });
+    REQUIRE(allocator.log() ==
+            AllocatorLog{
+                Allocate(sizeofString(100)),
+                ReallocateFail(sizeofString(100), sizeofString(6)),
+            });
   }
 }

@@ -9,8 +9,8 @@
 #include "Literals.hpp"
 
 TEST_CASE("copyArray()") {
-  TimebombAllocator timebomb;
-  JsonDocument doc(&timebomb);
+  TestAllocator allocator;
+  JsonDocument doc(&allocator);
 
   SECTION("int[] -> JsonArray") {
     JsonArray array = doc.to<JsonArray>();
@@ -105,7 +105,7 @@ TEST_CASE("copyArray()") {
   }
 
   SECTION("int[] -> JsonArray, but not enough memory") {
-    timebomb.setCountdown(0);
+    allocator.setTimebomb(0);
     JsonArray array = doc.to<JsonArray>();
     int source[] = {1, 2, 3};
 
@@ -148,7 +148,7 @@ TEST_CASE("copyArray()") {
   }
 
   SECTION("int[][] -> JsonArray, but not enough memory") {
-    timebomb.setCountdown(0);
+    allocator.setTimebomb(0);
     JsonArray array = doc.to<JsonArray>();
     int source[][3] = {{1, 2, 3}, {4, 5, 6}};
 

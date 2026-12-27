@@ -14,8 +14,8 @@ using ArduinoJson::detail::sizeofString;
 using ElementProxy = ArduinoJson::detail::ElementProxy<JsonDocument&>;
 
 TEST_CASE("ElementProxy::add()") {
-  SpyingAllocator spy;
-  JsonDocument doc(&spy);
+  TestAllocator allocator;
+  JsonDocument doc(&allocator);
   doc.add<JsonVariant>();
   const ElementProxy& ep = doc[0];
 
@@ -23,19 +23,19 @@ TEST_CASE("ElementProxy::add()") {
     ep.add(42);
 
     REQUIRE(doc.as<std::string>() == "[[42]]");
-    REQUIRE(spy.log() == AllocatorLog{
-                             Allocate(sizeofPool()),
-                         });
+    REQUIRE(allocator.log() == AllocatorLog{
+                                   Allocate(sizeofPool()),
+                               });
   }
 
   SECTION("string literal") {
     ep.add("world");
 
     REQUIRE(doc.as<std::string>() == "[[\"world\"]]");
-    REQUIRE(spy.log() == AllocatorLog{
-                             Allocate(sizeofPool()),
-                             Allocate(sizeofString("world")),
-                         });
+    REQUIRE(allocator.log() == AllocatorLog{
+                                   Allocate(sizeofPool()),
+                                   Allocate(sizeofString("world")),
+                               });
   }
 
   SECTION("const char*") {
@@ -43,10 +43,10 @@ TEST_CASE("ElementProxy::add()") {
     ep.add(s);
 
     REQUIRE(doc.as<std::string>() == "[[\"world\"]]");
-    REQUIRE(spy.log() == AllocatorLog{
-                             Allocate(sizeofPool()),
-                             Allocate(sizeofString("world")),
-                         });
+    REQUIRE(allocator.log() == AllocatorLog{
+                                   Allocate(sizeofPool()),
+                                   Allocate(sizeofString("world")),
+                               });
   }
 
   SECTION("char[]") {
@@ -55,10 +55,10 @@ TEST_CASE("ElementProxy::add()") {
     strcpy(s, "!!!!!");
 
     REQUIRE(doc.as<std::string>() == "[[\"world\"]]");
-    REQUIRE(spy.log() == AllocatorLog{
-                             Allocate(sizeofPool()),
-                             Allocate(sizeofString("world")),
-                         });
+    REQUIRE(allocator.log() == AllocatorLog{
+                                   Allocate(sizeofPool()),
+                                   Allocate(sizeofString("world")),
+                               });
   }
 
 #ifdef HAS_VARIABLE_LENGTH_ARRAY
@@ -70,10 +70,10 @@ TEST_CASE("ElementProxy::add()") {
     ep.add(vla);
 
     REQUIRE(doc.as<std::string>() == "[[\"world\"]]");
-    REQUIRE(spy.log() == AllocatorLog{
-                             Allocate(sizeofPool()),
-                             Allocate(sizeofString("world")),
-                         });
+    REQUIRE(allocator.log() == AllocatorLog{
+                                   Allocate(sizeofPool()),
+                                   Allocate(sizeofString("world")),
+                               });
   }
 #endif
 }

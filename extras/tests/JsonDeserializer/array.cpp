@@ -10,8 +10,8 @@
 using namespace ArduinoJson::detail;
 
 TEST_CASE("deserialize JSON array") {
-  SpyingAllocator spy;
-  JsonDocument doc(&spy);
+  TestAllocator allocator;
+  JsonDocument doc(&allocator);
 
   SECTION("An empty array") {
     DeserializationError err = deserializeJson(doc, "[]");
@@ -77,10 +77,10 @@ TEST_CASE("deserialize JSON array") {
       REQUIRE(2 == arr.size());
       REQUIRE(arr[0].as<float>() == Approx(4.2f));
       REQUIRE(arr[1] == 1e2f);
-      REQUIRE(spy.log() == AllocatorLog{
-                               Allocate(sizeofPool()),
-                               Reallocate(sizeofPool(), sizeofPool(2)),
-                           });
+      REQUIRE(allocator.log() == AllocatorLog{
+                                     Allocate(sizeofPool()),
+                                     Reallocate(sizeofPool(), sizeofPool(2)),
+                                 });
     }
 
     SECTION("Double") {
@@ -91,14 +91,14 @@ TEST_CASE("deserialize JSON array") {
       REQUIRE(2 == arr.size());
       REQUIRE(arr[0].as<double>() == Approx(4.2123456));
       REQUIRE(arr[1] == -7E89);
-      REQUIRE(spy.log() == AllocatorLog{
-                               Allocate(sizeofPool<VariantData>()),
-                               Allocate(sizeofPool<EightByteValue>()),
-                               Reallocate(sizeofPool<VariantData>(),
-                                          sizeofPool<VariantData>(2)),
-                               Reallocate(sizeofPool<EightByteValue>(),
-                                          sizeofPool<EightByteValue>(2)),
-                           });
+      REQUIRE(allocator.log() == AllocatorLog{
+                                     Allocate(sizeofPool<VariantData>()),
+                                     Allocate(sizeofPool<EightByteValue>()),
+                                     Reallocate(sizeofPool<VariantData>(),
+                                                sizeofPool<VariantData>(2)),
+                                     Reallocate(sizeofPool<EightByteValue>(),
+                                                sizeofPool<EightByteValue>(2)),
+                                 });
     }
 
     SECTION("Unsigned long") {
@@ -271,25 +271,24 @@ TEST_CASE("deserialize JSON array") {
 
   SECTION("Should clear the JsonArray") {
     deserializeJson(doc, "[1,2,3,4]");
-    spy.clearLog();
+    allocator.clearLog();
 
     deserializeJson(doc, "[]");
 
     JsonArray arr = doc.as<JsonArray>();
     REQUIRE(arr.size() == 0);
-    REQUIRE(spy.log() == AllocatorLog{
-                             Deallocate(sizeofArray(4)),
-                         });
+    REQUIRE(allocator.log() == AllocatorLog{
+                                   Deallocate(sizeofArray(4)),
+                               });
   }
 }
 
 TEST_CASE("deserialize JSON array under memory constraints") {
-  TimebombAllocator timebomb;
-  SpyingAllocator spy(&timebomb);
-  JsonDocument doc(&spy);
+  TestAllocator allocator;
+  JsonDocument doc(&allocator);
 
   SECTION("empty array requires no allocation") {
-    timebomb.setCountdown(0);
+    allocator.setTimebomb(0);
     char input[] = "[]";
 
     DeserializationError err = deserializeJson(doc, input);
@@ -298,7 +297,7 @@ TEST_CASE("deserialize JSON array under memory constraints") {
   }
 
   SECTION("allocation of pool list fails") {
-    timebomb.setCountdown(0);
+    allocator.setTimebomb(0);
     char input[] = "[1]";
 
     DeserializationError err = deserializeJson(doc, input);
@@ -308,7 +307,7 @@ TEST_CASE("deserialize JSON array under memory constraints") {
   }
 
   SECTION("allocation of pool fails") {
-    timebomb.setCountdown(0);
+    allocator.setTimebomb(0);
     char input[] = "[1]";
 
     DeserializationError err = deserializeJson(doc, input);
@@ -318,7 +317,7 @@ TEST_CASE("deserialize JSON array under memory constraints") {
   }
 
   SECTION("allocation of string fails in array") {
-    timebomb.setCountdown(1);
+    allocator.setTimebomb(1);
     char input[] = "[0,\"hi!\"]";
 
     DeserializationError err = deserializeJson(doc, input);
@@ -330,7 +329,7 @@ TEST_CASE("deserialize JSON array under memory constraints") {
   SECTION("don't store space characters") {
     deserializeJson(doc, "  [ \"1234567\" ] ");
 
-    REQUIRE(spy.log() ==
+    REQUIRE(allocator.log() ==
             AllocatorLog{
                 Allocate(sizeofPool()),
                 Allocate(sizeofStringBuffer()),

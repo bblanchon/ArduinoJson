@@ -108,8 +108,8 @@ TEST_CASE("JsonArray::remove()") {
 }
 
 TEST_CASE("Removed elements are recycled") {
-  SpyingAllocator spy;
-  JsonDocument doc(&spy);
+  TestAllocator allocator;
+  JsonDocument doc(&allocator);
   JsonArray array = doc.to<JsonArray>();
 
   // fill the pool entirely
@@ -122,7 +122,7 @@ TEST_CASE("Removed elements are recycled") {
   // add one element; it should use the free slot
   array.add(42);
 
-  REQUIRE(spy.log() == AllocatorLog{
-                           Allocate(sizeofPool()),  // only one pool
-                       });
+  REQUIRE(allocator.log() == AllocatorLog{
+                                 Allocate(sizeofPool()),  // only one pool
+                             });
 }

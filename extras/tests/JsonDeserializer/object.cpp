@@ -14,8 +14,8 @@ using ArduinoJson::detail::sizeofString;
 using ArduinoJson::detail::sizeofStringBuffer;
 
 TEST_CASE("deserialize JSON object") {
-  SpyingAllocator spy;
-  JsonDocument doc(&spy);
+  TestAllocator allocator;
+  JsonDocument doc(&allocator);
 
   SECTION("An empty object") {
     DeserializationError err = deserializeJson(doc, "{}");
@@ -300,7 +300,7 @@ TEST_CASE("deserialize JSON object") {
 
       REQUIRE(err == DeserializationError::Ok);
       REQUIRE(doc.as<std::string>() == "{\"alfa\":2}");
-      REQUIRE(spy.log() ==
+      REQUIRE(allocator.log() ==
               AllocatorLog{
                   Allocate(sizeofStringBuffer()),
                   Allocate(sizeofPool()),
@@ -337,17 +337,17 @@ TEST_CASE("deserialize JSON object") {
 
   SECTION("Should clear the JsonObject") {
     deserializeJson(doc, "{\"hello\":\"world\"}");
-    spy.clearLog();
+    allocator.clearLog();
 
     deserializeJson(doc, "{}");
 
     REQUIRE(doc.is<JsonObject>());
     REQUIRE(doc.size() == 0);
-    REQUIRE(spy.log() == AllocatorLog{
-                             Deallocate(sizeofObject(1)),
-                             Deallocate(sizeofString("hello")),
-                             Deallocate(sizeofString("world")),
-                         });
+    REQUIRE(allocator.log() == AllocatorLog{
+                                   Deallocate(sizeofObject(1)),
+                                   Deallocate(sizeofString("hello")),
+                                   Deallocate(sizeofString("world")),
+                               });
   }
 
   SECTION("Issue #1335") {
@@ -358,11 +358,11 @@ TEST_CASE("deserialize JSON object") {
 }
 
 TEST_CASE("deserialize JSON object under memory constraints") {
-  TimebombAllocator timebomb;
-  JsonDocument doc(&timebomb);
+  TestAllocator allocator;
+  JsonDocument doc(&allocator);
 
   SECTION("empty object requires no allocation") {
-    timebomb.setCountdown(0);
+    allocator.setTimebomb(0);
     char input[] = "{}";
 
     DeserializationError err = deserializeJson(doc, input);
@@ -372,7 +372,7 @@ TEST_CASE("deserialize JSON object under memory constraints") {
   }
 
   SECTION("key allocation fails") {
-    timebomb.setCountdown(0);
+    allocator.setTimebomb(0);
     char input[] = "{\"a\":1}";
 
     DeserializationError err = deserializeJson(doc, input);
@@ -382,7 +382,7 @@ TEST_CASE("deserialize JSON object under memory constraints") {
   }
 
   SECTION("pool allocation fails") {
-    timebomb.setCountdown(1);
+    allocator.setTimebomb(1);
     char input[] = "{\"a\":1}";
 
     DeserializationError err = deserializeJson(doc, input);
@@ -392,7 +392,7 @@ TEST_CASE("deserialize JSON object under memory constraints") {
   }
 
   SECTION("string allocation fails") {
-    timebomb.setCountdown(3);
+    allocator.setTimebomb(3);
     char input[] = "{\"alfa\":\"bravo\"}";
 
     DeserializationError err = deserializeJson(doc, input);

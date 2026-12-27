@@ -11,14 +11,13 @@
 using namespace ArduinoJson::detail;
 
 TEST_CASE("ResourceManager::shrinkToFit()") {
-  TimebombAllocator timebomb;
-  SpyingAllocator spyingAllocator(&timebomb);
-  ResourceManager resources(&spyingAllocator);
+  TestAllocator allocator;
+  ResourceManager resources(&allocator);
 
   SECTION("empty") {
     resources.shrinkToFit();
 
-    REQUIRE(spyingAllocator.log() == AllocatorLog{});
+    REQUIRE(allocator.log() == AllocatorLog{});
   }
 
   SECTION("only one pool") {
@@ -26,11 +25,10 @@ TEST_CASE("ResourceManager::shrinkToFit()") {
 
     resources.shrinkToFit();
 
-    REQUIRE(spyingAllocator.log() ==
-            AllocatorLog{
-                Allocate(sizeofPool()),
-                Reallocate(sizeofPool(), sizeofPool(1)),
-            });
+    REQUIRE(allocator.log() == AllocatorLog{
+                                   Allocate(sizeofPool()),
+                                   Reallocate(sizeofPool(), sizeofPool(1)),
+                               });
   }
 
   SECTION("more pools than initial count") {
@@ -38,17 +36,17 @@ TEST_CASE("ResourceManager::shrinkToFit()") {
          i < ARDUINOJSON_POOL_CAPACITY * ARDUINOJSON_INITIAL_POOL_COUNT + 1;
          i++)
       resources.allocVariant();
-    REQUIRE(spyingAllocator.log() ==
+    REQUIRE(allocator.log() ==
             AllocatorLog{
                 Allocate(sizeofPool()) * ARDUINOJSON_INITIAL_POOL_COUNT,
                 Allocate(sizeofPoolList(ARDUINOJSON_INITIAL_POOL_COUNT * 2)),
                 Allocate(sizeofPool()),
             });
 
-    spyingAllocator.clearLog();
+    allocator.clearLog();
     resources.shrinkToFit();
 
-    REQUIRE(spyingAllocator.log() ==
+    REQUIRE(allocator.log() ==
             AllocatorLog{
                 Reallocate(sizeofPool(), sizeofPool(1)),
                 Reallocate(sizeofPoolList(ARDUINOJSON_INITIAL_POOL_COUNT * 2),
@@ -62,22 +60,22 @@ TEST_CASE("ResourceManager::shrinkToFit()") {
          i++)
       resources.allocVariant();
 
-    spyingAllocator.clearLog();
-    timebomb.setCountdown(1);
+    allocator.clearLog();
+    allocator.setTimebomb(1);
     resources.shrinkToFit();
 
     REQUIRE(
-        spyingAllocator.log() ==
+        allocator.log() ==
         AllocatorLog{
             Reallocate(sizeofPool(), sizeofPool(1)),
             ReallocateFail(sizeofPoolList(ARDUINOJSON_INITIAL_POOL_COUNT * 2),
                            sizeofPoolList(ARDUINOJSON_INITIAL_POOL_COUNT + 1)),
         });
 
-    spyingAllocator.clearLog();
-    timebomb.setCountdown(100);
+    allocator.clearLog();
+    allocator.setTimebomb(100);
     resources.clear();
-    REQUIRE(spyingAllocator.log() ==
+    REQUIRE(allocator.log() ==
             AllocatorLog{
                 Deallocate(sizeofPool()) * ARDUINOJSON_INITIAL_POOL_COUNT,
                 Deallocate(sizeofPool(1)),

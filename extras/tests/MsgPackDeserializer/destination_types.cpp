@@ -16,29 +16,29 @@ using ArduinoJson::detail::sizeofPool;
 using ArduinoJson::detail::sizeofString;
 
 TEST_CASE("deserializeMsgPack(JsonDocument&)") {
-  SpyingAllocator spy;
-  JsonDocument doc(&spy);
+  TestAllocator allocator;
+  JsonDocument doc(&allocator);
   doc.add("hello"_s);
-  spy.clearLog();
+  allocator.clearLog();
 
   auto err = deserializeMsgPack(doc, "\x91\x2A");
 
   REQUIRE(err == DeserializationError::Ok);
   REQUIRE(doc.as<std::string>() == "[42]");
-  REQUIRE(spy.log() == AllocatorLog{
-                           Deallocate(sizeofPool()),
-                           Deallocate(sizeofString("hello")),
-                           Allocate(sizeofPool()),
-                           Reallocate(sizeofPool(), sizeofArray(1)),
-                       });
+  REQUIRE(allocator.log() == AllocatorLog{
+                                 Deallocate(sizeofPool()),
+                                 Deallocate(sizeofString("hello")),
+                                 Allocate(sizeofPool()),
+                                 Reallocate(sizeofPool(), sizeofArray(1)),
+                             });
 }
 
 TEST_CASE("deserializeMsgPack(JsonVariant)") {
   SECTION("variant is bound") {
-    SpyingAllocator spy;
-    JsonDocument doc(&spy);
+    TestAllocator allocator;
+    JsonDocument doc(&allocator);
     doc.add("hello"_s);
-    spy.clearLog();
+    allocator.clearLog();
 
     JsonVariant variant = doc[0];
 
@@ -46,9 +46,9 @@ TEST_CASE("deserializeMsgPack(JsonVariant)") {
 
     REQUIRE(err == DeserializationError::Ok);
     REQUIRE(doc.as<std::string>() == "[[42]]");
-    REQUIRE(spy.log() == AllocatorLog{
-                             Deallocate(sizeofString("hello")),
-                         });
+    REQUIRE(allocator.log() == AllocatorLog{
+                                   Deallocate(sizeofString("hello")),
+                               });
   }
 
   SECTION("variant is unbound") {
@@ -61,19 +61,19 @@ TEST_CASE("deserializeMsgPack(JsonVariant)") {
 }
 
 TEST_CASE("deserializeMsgPack(ElementProxy)") {
-  SpyingAllocator spy;
-  JsonDocument doc(&spy);
+  TestAllocator allocator;
+  JsonDocument doc(&allocator);
   doc.add("hello"_s);
-  spy.clearLog();
+  allocator.clearLog();
 
   SECTION("element already exists") {
     auto err = deserializeMsgPack(doc[0], "\x91\x2A");
 
     REQUIRE(err == DeserializationError::Ok);
     REQUIRE(doc.as<std::string>() == "[[42]]");
-    REQUIRE(spy.log() == AllocatorLog{
-                             Deallocate(sizeofString("hello")),
-                         });
+    REQUIRE(allocator.log() == AllocatorLog{
+                                   Deallocate(sizeofString("hello")),
+                               });
   }
 
   SECTION("element must be created exists") {
@@ -81,24 +81,24 @@ TEST_CASE("deserializeMsgPack(ElementProxy)") {
 
     REQUIRE(err == DeserializationError::Ok);
     REQUIRE(doc.as<std::string>() == "[\"hello\",[42]]");
-    REQUIRE(spy.log() == AllocatorLog{});
+    REQUIRE(allocator.log() == AllocatorLog{});
   }
 }
 
 TEST_CASE("deserializeMsgPack(MemberProxy)") {
-  SpyingAllocator spy;
-  JsonDocument doc(&spy);
+  TestAllocator allocator;
+  JsonDocument doc(&allocator);
   doc["hello"_s] = "world"_s;
-  spy.clearLog();
+  allocator.clearLog();
 
   SECTION("member already exists") {
     auto err = deserializeMsgPack(doc["hello"], "\x91\x2A");
 
     REQUIRE(err == DeserializationError::Ok);
     REQUIRE(doc.as<std::string>() == "{\"hello\":[42]}");
-    REQUIRE(spy.log() == AllocatorLog{
-                             Deallocate(sizeofString("world")),
-                         });
+    REQUIRE(allocator.log() == AllocatorLog{
+                                   Deallocate(sizeofString("world")),
+                               });
   }
 
   SECTION("member must be created") {
@@ -106,8 +106,8 @@ TEST_CASE("deserializeMsgPack(MemberProxy)") {
 
     REQUIRE(err == DeserializationError::Ok);
     REQUIRE(doc.as<std::string>() == "{\"hello\":\"world\",\"value\":[42]}");
-    REQUIRE(spy.log() == AllocatorLog{
-                             Allocate(sizeofString("value")),
-                         });
+    REQUIRE(allocator.log() == AllocatorLog{
+                                   Allocate(sizeofString("value")),
+                               });
   }
 }

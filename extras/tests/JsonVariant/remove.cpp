@@ -13,8 +13,8 @@ using ArduinoJson::detail::sizeofArray;
 using ArduinoJson::detail::sizeofString;
 
 TEST_CASE("JsonVariant::remove(int)") {
-  SpyingAllocator spy;
-  JsonDocument doc(&spy);
+  TestAllocator allocator;
+  JsonDocument doc(&allocator);
 
   SECTION("release top level strings") {
     doc.add("hello"_s);
@@ -24,24 +24,24 @@ TEST_CASE("JsonVariant::remove(int)") {
     JsonVariant var = doc.as<JsonVariant>();
     REQUIRE(var.as<std::string>() == "[\"hello\",\"hello\",\"world\"]");
 
-    spy.clearLog();
+    allocator.clearLog();
     var.remove(1);
     REQUIRE(var.as<std::string>() == "[\"hello\",\"world\"]");
-    REQUIRE(spy.log() == AllocatorLog{});
+    REQUIRE(allocator.log() == AllocatorLog{});
 
-    spy.clearLog();
+    allocator.clearLog();
     var.remove(1);
     REQUIRE(var.as<std::string>() == "[\"hello\"]");
-    REQUIRE(spy.log() == AllocatorLog{
-                             Deallocate(sizeofString("world")),
-                         });
+    REQUIRE(allocator.log() == AllocatorLog{
+                                   Deallocate(sizeofString("world")),
+                               });
 
-    spy.clearLog();
+    allocator.clearLog();
     var.remove(0);
     REQUIRE(var.as<std::string>() == "[]");
-    REQUIRE(spy.log() == AllocatorLog{
-                             Deallocate(sizeofString("hello")),
-                         });
+    REQUIRE(allocator.log() == AllocatorLog{
+                                   Deallocate(sizeofString("hello")),
+                               });
   }
 
   SECTION("release strings in nested array") {
@@ -50,13 +50,13 @@ TEST_CASE("JsonVariant::remove(int)") {
     JsonVariant var = doc.as<JsonVariant>();
     REQUIRE(var.as<std::string>() == "[[\"hello\"]]");
 
-    spy.clearLog();
+    allocator.clearLog();
     var.remove(0);
 
     REQUIRE(var.as<std::string>() == "[]");
-    REQUIRE(spy.log() == AllocatorLog{
-                             Deallocate(sizeofString("hello")),
-                         });
+    REQUIRE(allocator.log() == AllocatorLog{
+                                   Deallocate(sizeofString("hello")),
+                               });
   }
 }
 

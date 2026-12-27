@@ -12,8 +12,8 @@
 using ArduinoJson::detail::sizeofString;
 
 TEST_CASE("JsonVariant::clear()") {
-  SpyingAllocator spy;
-  JsonDocument doc(&spy);
+  TestAllocator allocator;
+  JsonDocument doc(&allocator);
   JsonVariant var = doc.to<JsonVariant>();
 
   SECTION("size goes back to zero") {
@@ -34,9 +34,9 @@ TEST_CASE("JsonVariant::clear()") {
     var.set("hello"_s);
     var.clear();
 
-    REQUIRE(spy.log() == AllocatorLog{
-                             Allocate(sizeofString("hello")),
-                             Deallocate(sizeofString("hello")),
-                         });
+    REQUIRE(allocator.log() == AllocatorLog{
+                                   Allocate(sizeofString("hello")),
+                                   Deallocate(sizeofString("hello")),
+                               });
   }
 }

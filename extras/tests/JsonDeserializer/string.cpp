@@ -123,28 +123,27 @@ TEST_CASE("Invalid JSON string") {
 }
 
 TEST_CASE("Allocation of the key fails") {
-  TimebombAllocator timebomb;
-  SpyingAllocator spy(&timebomb);
-  JsonDocument doc(&spy);
+  TestAllocator allocator;
+  JsonDocument doc(&allocator);
 
   SECTION("Quoted string, first member") {
-    timebomb.setCountdown(0);
+    allocator.setTimebomb(0);
 
     auto error = deserializeJson(doc, "{\"example\":1}");
 
     REQUIRE(error == DeserializationError::NoMemory);
-    REQUIRE(spy.log() == AllocatorLog{
-                             AllocateFail(sizeofStringBuffer()),
-                         });
+    REQUIRE(allocator.log() == AllocatorLog{
+                                   AllocateFail(sizeofStringBuffer()),
+                               });
   }
 
   SECTION("Quoted string, second member") {
-    timebomb.setCountdown(3);
+    allocator.setTimebomb(3);
 
     auto error = deserializeJson(doc, "{\"hello\":1,\"world\"}");
 
     REQUIRE(error == DeserializationError::NoMemory);
-    REQUIRE(spy.log() ==
+    REQUIRE(allocator.log() ==
             AllocatorLog{
                 Allocate(sizeofStringBuffer()),
                 Allocate(sizeofPool()),
@@ -155,23 +154,23 @@ TEST_CASE("Allocation of the key fails") {
   }
 
   SECTION("Non-Quoted string, first member") {
-    timebomb.setCountdown(0);
+    allocator.setTimebomb(0);
 
     auto error = deserializeJson(doc, "{example:1}");
 
     REQUIRE(error == DeserializationError::NoMemory);
-    REQUIRE(spy.log() == AllocatorLog{
-                             AllocateFail(sizeofStringBuffer()),
-                         });
+    REQUIRE(allocator.log() == AllocatorLog{
+                                   AllocateFail(sizeofStringBuffer()),
+                               });
   }
 
   SECTION("Non-Quoted string, second member") {
-    timebomb.setCountdown(3);
+    allocator.setTimebomb(3);
 
     auto error = deserializeJson(doc, "{hello:1,world}");
 
     REQUIRE(error == DeserializationError::NoMemory);
-    REQUIRE(spy.log() ==
+    REQUIRE(allocator.log() ==
             AllocatorLog{
                 Allocate(sizeofStringBuffer()),
                 Allocate(sizeofPool()),
@@ -183,26 +182,26 @@ TEST_CASE("Allocation of the key fails") {
 }
 
 TEST_CASE("String allocation fails") {
-  TimebombAllocator timebomb(0);
-  SpyingAllocator spy(&timebomb);
-  JsonDocument doc(&spy);
+  TestAllocator allocator;
+  allocator.setTimebomb(0);
+  JsonDocument doc(&allocator);
 
   SECTION("Input is const char*") {
     REQUIRE(deserializeJson(doc, "\"hello\"") ==
             DeserializationError::NoMemory);
-    REQUIRE(spy.log() == AllocatorLog{
-                             AllocateFail(sizeofStringBuffer()),
-                         });
+    REQUIRE(allocator.log() == AllocatorLog{
+                                   AllocateFail(sizeofStringBuffer()),
+                               });
   }
 }
 
 TEST_CASE("Deduplicate values") {
-  SpyingAllocator spy;
-  JsonDocument doc(&spy);
+  TestAllocator allocator;
+  JsonDocument doc(&allocator);
   deserializeJson(doc, "[\"example\",\"example\"]");
 
   CHECK(doc[0].as<const char*>() == doc[1].as<const char*>());
-  REQUIRE(spy.log() ==
+  REQUIRE(allocator.log() ==
           AllocatorLog{
               Allocate(sizeofPool()),
               Allocate(sizeofStringBuffer()),
@@ -214,15 +213,15 @@ TEST_CASE("Deduplicate values") {
 }
 
 TEST_CASE("Deduplicate keys") {
-  SpyingAllocator spy;
-  JsonDocument doc(&spy);
+  TestAllocator allocator;
+  JsonDocument doc(&allocator);
   deserializeJson(doc, "[{\"example\":1},{\"example\":2}]");
 
   const char* key1 = doc[0].as<JsonObject>().begin()->key().c_str();
   const char* key2 = doc[1].as<JsonObject>().begin()->key().c_str();
   CHECK(key1 == key2);
 
-  REQUIRE(spy.log() ==
+  REQUIRE(allocator.log() ==
           AllocatorLog{
               Allocate(sizeofPool()),
               Allocate(sizeofStringBuffer()),

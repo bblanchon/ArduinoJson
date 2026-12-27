@@ -16,26 +16,26 @@ using ArduinoJson::detail::sizeofPool;
 using ArduinoJson::detail::sizeofString;
 
 TEST_CASE("JsonDocument::add(T)") {
-  SpyingAllocator spy;
-  JsonDocument doc(&spy);
+  TestAllocator allocator;
+  JsonDocument doc(&allocator);
 
   SECTION("integer") {
     doc.add(42);
 
     REQUIRE(doc.as<std::string>() == "[42]");
-    REQUIRE(spy.log() == AllocatorLog{
-                             Allocate(sizeofPool()),
-                         });
+    REQUIRE(allocator.log() == AllocatorLog{
+                                   Allocate(sizeofPool()),
+                               });
   }
 
   SECTION("string literal") {
     doc.add("hello");
 
     REQUIRE(doc.as<std::string>() == "[\"hello\"]");
-    REQUIRE(spy.log() == AllocatorLog{
-                             Allocate(sizeofPool()),
-                             Allocate(sizeofString("hello")),
-                         });
+    REQUIRE(allocator.log() == AllocatorLog{
+                                   Allocate(sizeofPool()),
+                                   Allocate(sizeofString("hello")),
+                               });
   }
 
   SECTION("const char*") {
@@ -43,10 +43,10 @@ TEST_CASE("JsonDocument::add(T)") {
     doc.add(value);
 
     REQUIRE(doc.as<std::string>() == "[\"hello\"]");
-    REQUIRE(spy.log() == AllocatorLog{
-                             Allocate(sizeofPool()),
-                             Allocate(sizeofString("hello")),
-                         });
+    REQUIRE(allocator.log() == AllocatorLog{
+                                   Allocate(sizeofPool()),
+                                   Allocate(sizeofString("hello")),
+                               });
   }
 
   SECTION("std::string") {
@@ -54,10 +54,10 @@ TEST_CASE("JsonDocument::add(T)") {
     doc.add("example"_s);
 
     CHECK(doc[0].as<const char*>() == doc[1].as<const char*>());
-    REQUIRE(spy.log() == AllocatorLog{
-                             Allocate(sizeofPool()),
-                             Allocate(sizeofString("example")),
-                         });
+    REQUIRE(allocator.log() == AllocatorLog{
+                                   Allocate(sizeofPool()),
+                                   Allocate(sizeofString("example")),
+                               });
   }
 
   SECTION("char*") {
@@ -66,10 +66,10 @@ TEST_CASE("JsonDocument::add(T)") {
     doc.add(value);
 
     CHECK(doc[0].as<const char*>() == doc[1].as<const char*>());
-    REQUIRE(spy.log() == AllocatorLog{
-                             Allocate(sizeofPool()),
-                             Allocate(sizeofString("example")),
-                         });
+    REQUIRE(allocator.log() == AllocatorLog{
+                                   Allocate(sizeofPool()),
+                                   Allocate(sizeofString("example")),
+                               });
   }
 
   SECTION("Arduino String") {
@@ -77,10 +77,10 @@ TEST_CASE("JsonDocument::add(T)") {
     doc.add(String("example"));
 
     CHECK(doc[0].as<const char*>() == doc[1].as<const char*>());
-    REQUIRE(spy.log() == AllocatorLog{
-                             Allocate(sizeofPool()),
-                             Allocate(sizeofString("example")),
-                         });
+    REQUIRE(allocator.log() == AllocatorLog{
+                                   Allocate(sizeofPool()),
+                                   Allocate(sizeofString("example")),
+                               });
   }
 
   SECTION("Flash string") {
@@ -88,10 +88,10 @@ TEST_CASE("JsonDocument::add(T)") {
     doc.add(F("example"));
 
     CHECK(doc[0].as<const char*>() == doc[1].as<const char*>());
-    REQUIRE(spy.log() == AllocatorLog{
-                             Allocate(sizeofPool()),
-                             Allocate(sizeofString("example")),
-                         });
+    REQUIRE(allocator.log() == AllocatorLog{
+                                   Allocate(sizeofPool()),
+                                   Allocate(sizeofString("example")),
+                               });
   }
 
 #ifdef HAS_VARIABLE_LENGTH_ARRAY
@@ -105,10 +105,10 @@ TEST_CASE("JsonDocument::add(T)") {
 
     CHECK(doc[0].as<const char*>() == doc[1].as<const char*>());
     REQUIRE("example"_s == doc[0]);
-    REQUIRE(spy.log() == AllocatorLog{
-                             Allocate(sizeofPool()),
-                             Allocate(sizeofString("example")),
-                         });
+    REQUIRE(allocator.log() == AllocatorLog{
+                                   Allocate(sizeofPool()),
+                                   Allocate(sizeofString("example")),
+                               });
   }
 #endif
 }
@@ -134,46 +134,45 @@ TEST_CASE("JsonObject::add(JsonObject) ") {
   JsonDocument doc1;
   doc1["hello"_s] = "world"_s;
 
-  TimebombAllocator allocator;
-  SpyingAllocator spy(&allocator);
-  JsonDocument doc2(&spy);
+  TestAllocator allocator;
+  JsonDocument doc2(&allocator);
 
   SECTION("success") {
     bool result = doc2.add(doc1.as<JsonObject>());
 
     REQUIRE(result == true);
     REQUIRE(doc2.as<std::string>() == "[{\"hello\":\"world\"}]");
-    REQUIRE(spy.log() == AllocatorLog{
-                             Allocate(sizeofPool()),
-                             Allocate(sizeofString("hello")),
-                             Allocate(sizeofString("world")),
-                         });
+    REQUIRE(allocator.log() == AllocatorLog{
+                                   Allocate(sizeofPool()),
+                                   Allocate(sizeofString("hello")),
+                                   Allocate(sizeofString("world")),
+                               });
   }
 
   SECTION("partial failure") {  // issue #2081
-    allocator.setCountdown(2);
+    allocator.setTimebomb(2);
 
     bool result = doc2.add(doc1.as<JsonObject>());
 
     REQUIRE(result == false);
     REQUIRE(doc2.as<std::string>() == "[]");
-    REQUIRE(spy.log() == AllocatorLog{
-                             Allocate(sizeofPool()),
-                             Allocate(sizeofString("hello")),
-                             AllocateFail(sizeofString("world")),
-                             Deallocate(sizeofString("hello")),
-                         });
+    REQUIRE(allocator.log() == AllocatorLog{
+                                   Allocate(sizeofPool()),
+                                   Allocate(sizeofString("hello")),
+                                   AllocateFail(sizeofString("world")),
+                                   Deallocate(sizeofString("hello")),
+                               });
   }
 
   SECTION("complete failure") {
-    allocator.setCountdown(0);
+    allocator.setTimebomb(0);
 
     bool result = doc2.add(doc1.as<JsonObject>());
 
     REQUIRE(result == false);
     REQUIRE(doc2.as<std::string>() == "[]");
-    REQUIRE(spy.log() == AllocatorLog{
-                             AllocateFail(sizeofPool()),
-                         });
+    REQUIRE(allocator.log() == AllocatorLog{
+                                   AllocateFail(sizeofPool()),
+                               });
   }
 }

@@ -101,20 +101,20 @@ class AllocatorLog {
   std::ostringstream log_;
 };
 
-class SpyingAllocator : public ArduinoJson::Allocator {
+class TestAllocator : public ArduinoJson::Allocator {
  public:
-  SpyingAllocator(
+  TestAllocator(
       Allocator* upstream = ArduinoJson::detail::DefaultAllocator::instance())
       : upstream_(upstream) {}
-  virtual ~SpyingAllocator() {}
+
+  virtual ~TestAllocator() {}
 
   size_t allocatedBytes() const {
     return allocatedBytes_;
   }
 
   void* allocate(size_t n) override {
-    auto block = reinterpret_cast<AllocatedBlock*>(
-        upstream_->allocate(sizeof(AllocatedBlock) + n - 1));
+    auto block = checkTimebomb() ? allocateBlock(n) : nullptr;
     if (block) {
       log_.append(Allocate(n));
       allocatedBytes_ += n;
@@ -140,8 +140,7 @@ class SpyingAllocator : public ArduinoJson::Allocator {
   void* reallocate(void* p, size_t n) override {
     auto block = AllocatedBlock::fromPayload(p);
     auto oldSize = block ? block->size : 0;
-    block = reinterpret_cast<AllocatedBlock*>(
-        upstream_->reallocate(block, sizeof(AllocatedBlock) + n - 1));
+    block = checkTimebomb() ? reallocateBlock(block, n) : nullptr;
     if (block) {
       log_.append(Reallocate(oldSize, n));
       block->size = n;
@@ -161,7 +160,25 @@ class SpyingAllocator : public ArduinoJson::Allocator {
     return log_;
   }
 
+  void setTimebomb(int value) {
+    timebombCountdown_ = value;
+    timebombEngaged_ = true;
+  }
+
  private:
+  bool checkTimebomb() {
+    if (!timebombEngaged_)
+      return true;
+
+    if (timebombCountdown_ == 0) {
+      timebombEngaged_ = false;
+      return false;  // BOOM!!!
+    }
+
+    timebombCountdown_--;
+    return true;
+  }
+
   struct AllocatedBlock {
     size_t size;
     char payload[1];
@@ -177,58 +194,23 @@ class SpyingAllocator : public ArduinoJson::Allocator {
     }
   };
 
+  AllocatedBlock* allocateBlock(size_t n) {
+    return reinterpret_cast<AllocatedBlock*>(
+        upstream_->allocate(sizeof(AllocatedBlock) + n - 1));
+  }
+
+  AllocatedBlock* reallocateBlock(AllocatedBlock* block, size_t n) {
+    return reinterpret_cast<AllocatedBlock*>(
+        upstream_->reallocate(block, sizeof(AllocatedBlock) + n - 1));
+  }
+
   AllocatorLog log_;
   Allocator* upstream_;
   size_t allocatedBytes_ = 0;
+  int timebombCountdown_ = 0;
+  bool timebombEngaged_ = false;
 };
 
-class TimebombAllocator : public ArduinoJson::Allocator {
- public:
-  TimebombAllocator(
-      Allocator* upstream = ArduinoJson::detail::DefaultAllocator::instance())
-      : upstream_(upstream) {}
-
-  TimebombAllocator(
-      int initialCountdown,
-      Allocator* upstream = ArduinoJson::detail::DefaultAllocator::instance())
-      : TimebombAllocator(upstream) {
-    setCountdown(initialCountdown);
-  }
-
-  virtual ~TimebombAllocator() {}
-
-  void* allocate(size_t n) override {
-    if (engaged_ && countdown_ == 0) {
-      engaged_ = false;
-      return nullptr;  // BOOM!
-    }
-    countdown_--;
-    return upstream_->allocate(n);
-  }
-
-  void deallocate(void* p) override {
-    upstream_->deallocate(p);
-  }
-
-  void* reallocate(void* ptr, size_t n) override {
-    if (engaged_ && countdown_ == 0) {
-      engaged_ = false;
-      return nullptr;  // BOOM!
-    }
-    countdown_--;
-    return upstream_->reallocate(ptr, n);
-  }
-
-  void setCountdown(int value) {
-    countdown_ = value;
-    engaged_ = true;
-  }
-
- private:
-  int countdown_ = 0;
-  bool engaged_ = false;
-  Allocator* upstream_;
-};
 }  // namespace
 
 // Put the following function in the ArduinoJson namespace because they depend

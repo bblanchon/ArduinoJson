@@ -11,14 +11,13 @@ using ArduinoJson::detail::sizeofPool;
 using ArduinoJson::detail::sizeofString;
 
 TEST_CASE("deserializeMsgPack(): objects") {
-  TimebombAllocator timebomb;
-  SpyingAllocator spy(&timebomb);
-  JsonDocument doc(&spy);
+  TestAllocator allocator;
+  JsonDocument doc(&allocator);
 
   SECTION("fixmap") {
     SECTION("empty") {
       auto input = "\x80";
-      timebomb.setCountdown(0);  // no allocation needed
+      allocator.setTimebomb(0);  // no allocation needed
 
       auto error = deserializeMsgPack(doc, input);
       auto obj = doc.as<JsonObject>();
@@ -32,7 +31,7 @@ TEST_CASE("deserializeMsgPack(): objects") {
       auto input = "\x82\xA3one\x01\xA3two\x02";
 
       SECTION("pool allocation succeeds") {
-        timebomb.setCountdown(2);
+        allocator.setTimebomb(2);
 
         auto error = deserializeMsgPack(doc, input);
         auto obj = doc.as<JsonObject>();
@@ -45,27 +44,27 @@ TEST_CASE("deserializeMsgPack(): objects") {
       }
 
       SECTION("string allocation fails") {
-        timebomb.setCountdown(0);
+        allocator.setTimebomb(0);
 
         auto error = deserializeMsgPack(doc, input);
 
         REQUIRE(error == DeserializationError::NoMemory);
-        REQUIRE(spy.log() == AllocatorLog{
-                                 AllocateFail(sizeofString("one")),
-                             });
+        REQUIRE(allocator.log() == AllocatorLog{
+                                       AllocateFail(sizeofString("one")),
+                                   });
       }
 
       SECTION("pool alloction fails") {
-        timebomb.setCountdown(1);
+        allocator.setTimebomb(1);
 
         auto error = deserializeMsgPack(doc, input);
 
         REQUIRE(error == DeserializationError::NoMemory);
-        REQUIRE(spy.log() == AllocatorLog{
-                                 Allocate(sizeofString("one")),
-                                 AllocateFail(sizeofPool()),
-                                 Deallocate(sizeofString("one")),
-                             });
+        REQUIRE(allocator.log() == AllocatorLog{
+                                       Allocate(sizeofString("one")),
+                                       AllocateFail(sizeofPool()),
+                                       Deallocate(sizeofString("one")),
+                                   });
       }
     }
 
@@ -113,7 +112,7 @@ TEST_CASE("deserializeMsgPack(): objects") {
   SECTION("map 16") {
     SECTION("empty") {
       auto input = "\xDE\x00\x00";
-      timebomb.setCountdown(0);  // no allocation needed
+      allocator.setTimebomb(0);  // no allocation needed
 
       auto error = deserializeMsgPack(doc, input);
       auto obj = doc.as<JsonObject>();
@@ -140,7 +139,7 @@ TEST_CASE("deserializeMsgPack(): objects") {
       auto input = "\xDE\x00\x02\xA5Hello\x01\xA5World\x02";
 
       SECTION("allocation succeeds") {
-        timebomb.setCountdown(3);
+        allocator.setTimebomb(3);
 
         auto error = deserializeMsgPack(doc, input);
         auto obj = doc.as<JsonObject>();
@@ -153,41 +152,41 @@ TEST_CASE("deserializeMsgPack(): objects") {
       }
 
       SECTION("first key allocation fails") {
-        timebomb.setCountdown(0);
+        allocator.setTimebomb(0);
 
         auto error = deserializeMsgPack(doc, input);
 
         REQUIRE(error == DeserializationError::NoMemory);
-        REQUIRE(spy.log() == AllocatorLog{
-                                 AllocateFail(sizeofString("Hello")),
-                             });
+        REQUIRE(allocator.log() == AllocatorLog{
+                                       AllocateFail(sizeofString("Hello")),
+                                   });
       }
 
       SECTION("pool allocation fails") {
-        timebomb.setCountdown(1);
+        allocator.setTimebomb(1);
 
         auto error = deserializeMsgPack(doc, input);
 
         REQUIRE(error == DeserializationError::NoMemory);
-        REQUIRE(spy.log() == AllocatorLog{
-                                 Allocate(sizeofString("Hello")),
-                                 AllocateFail(sizeofPool()),
-                                 Deallocate(sizeofString("Hello")),
-                             });
+        REQUIRE(allocator.log() == AllocatorLog{
+                                       Allocate(sizeofString("Hello")),
+                                       AllocateFail(sizeofPool()),
+                                       Deallocate(sizeofString("Hello")),
+                                   });
       }
 
       SECTION("second key allocation fails") {
-        timebomb.setCountdown(2);
+        allocator.setTimebomb(2);
 
         auto error = deserializeMsgPack(doc, input);
 
         REQUIRE(error == DeserializationError::NoMemory);
-        REQUIRE(spy.log() == AllocatorLog{
-                                 Allocate(sizeofString("Hello")),
-                                 Allocate(sizeofPool()),
-                                 AllocateFail(sizeofString("World")),
-                                 Reallocate(sizeofPool(), sizeofPool(2)),
-                             });
+        REQUIRE(allocator.log() == AllocatorLog{
+                                       Allocate(sizeofString("Hello")),
+                                       Allocate(sizeofPool()),
+                                       AllocateFail(sizeofString("World")),
+                                       Reallocate(sizeofPool(), sizeofPool(2)),
+                                   });
       }
     }
   }
@@ -224,7 +223,7 @@ TEST_CASE("deserializeMsgPack(): objects") {
     auto input = "\xDF\x00\x00\x00\x02\xA5Hello\x01\xA5World\x02";
 
     SECTION("allocation succeeds") {
-      timebomb.setCountdown(3);
+      allocator.setTimebomb(3);
 
       auto error = deserializeMsgPack(doc, input);
       auto obj = doc.as<JsonObject>();
@@ -237,41 +236,41 @@ TEST_CASE("deserializeMsgPack(): objects") {
     }
 
     SECTION("first key allocation fails") {
-      timebomb.setCountdown(0);
+      allocator.setTimebomb(0);
 
       auto error = deserializeMsgPack(doc, input);
 
       REQUIRE(error == DeserializationError::NoMemory);
-      REQUIRE(spy.log() == AllocatorLog{
-                               AllocateFail(sizeofString("Hello")),
-                           });
+      REQUIRE(allocator.log() == AllocatorLog{
+                                     AllocateFail(sizeofString("Hello")),
+                                 });
     }
 
     SECTION("pool allocation fails") {
-      timebomb.setCountdown(1);
+      allocator.setTimebomb(1);
 
       auto error = deserializeMsgPack(doc, input);
 
       REQUIRE(error == DeserializationError::NoMemory);
-      REQUIRE(spy.log() == AllocatorLog{
-                               Allocate(sizeofString("Hello")),
-                               AllocateFail(sizeofPool()),
-                               Deallocate(sizeofString("Hello")),
-                           });
+      REQUIRE(allocator.log() == AllocatorLog{
+                                     Allocate(sizeofString("Hello")),
+                                     AllocateFail(sizeofPool()),
+                                     Deallocate(sizeofString("Hello")),
+                                 });
     }
 
     SECTION("second key allocation fails") {
-      timebomb.setCountdown(2);
+      allocator.setTimebomb(2);
 
       auto error = deserializeMsgPack(doc, input);
 
       REQUIRE(error == DeserializationError::NoMemory);
-      REQUIRE(spy.log() == AllocatorLog{
-                               Allocate(sizeofString("Hello")),
-                               Allocate(sizeofPool()),
-                               AllocateFail(sizeofString("World")),
-                               Reallocate(sizeofPool(), sizeofPool(2)),
-                           });
+      REQUIRE(allocator.log() == AllocatorLog{
+                                     Allocate(sizeofString("Hello")),
+                                     Allocate(sizeofPool()),
+                                     AllocateFail(sizeofString("World")),
+                                     Reallocate(sizeofPool(), sizeofPool(2)),
+                                 });
     }
   }
 }

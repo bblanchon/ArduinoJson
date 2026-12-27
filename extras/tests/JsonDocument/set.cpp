@@ -10,14 +10,14 @@
 using ArduinoJson::detail::sizeofString;
 
 TEST_CASE("JsonDocument::set()") {
-  SpyingAllocator spy;
-  JsonDocument doc(&spy);
+  TestAllocator allocator;
+  JsonDocument doc(&allocator);
 
   SECTION("nullptr") {
     doc.set(nullptr);
 
     REQUIRE(doc.isNull());
-    REQUIRE(spy.log() == AllocatorLog{});
+    REQUIRE(allocator.log() == AllocatorLog{});
   }
 
   SECTION("integer&") {
@@ -25,23 +25,23 @@ TEST_CASE("JsonDocument::set()") {
     doc.set(toto);
 
     REQUIRE(doc.as<std::string>() == "42");
-    REQUIRE(spy.log() == AllocatorLog{});
+    REQUIRE(allocator.log() == AllocatorLog{});
   }
 
   SECTION("integer") {
     doc.set(42);
 
     REQUIRE(doc.as<std::string>() == "42");
-    REQUIRE(spy.log() == AllocatorLog{});
+    REQUIRE(allocator.log() == AllocatorLog{});
   }
 
   SECTION("string literal") {
     doc.set("example");
 
     REQUIRE(doc.as<const char*>() == "example"_s);
-    REQUIRE(spy.log() == AllocatorLog{
-                             Allocate(sizeofString("example")),
-                         });
+    REQUIRE(allocator.log() == AllocatorLog{
+                                   Allocate(sizeofString("example")),
+                               });
   }
 
   SECTION("const char*") {
@@ -49,18 +49,18 @@ TEST_CASE("JsonDocument::set()") {
     doc.set(value);
 
     REQUIRE(doc.as<const char*>() == "example"_s);
-    REQUIRE(spy.log() == AllocatorLog{
-                             Allocate(sizeofString("example")),
-                         });
+    REQUIRE(allocator.log() == AllocatorLog{
+                                   Allocate(sizeofString("example")),
+                               });
   }
 
   SECTION("std::string") {
     doc.set("example"_s);
 
     REQUIRE(doc.as<const char*>() == "example"_s);
-    REQUIRE(spy.log() == AllocatorLog{
-                             Allocate(sizeofString("example")),
-                         });
+    REQUIRE(allocator.log() == AllocatorLog{
+                                   Allocate(sizeofString("example")),
+                               });
   }
 
   SECTION("char*") {
@@ -68,34 +68,34 @@ TEST_CASE("JsonDocument::set()") {
     doc.set(value);
 
     REQUIRE(doc.as<const char*>() == "example"_s);
-    REQUIRE(spy.log() == AllocatorLog{
-                             Allocate(sizeofString("example")),
-                         });
+    REQUIRE(allocator.log() == AllocatorLog{
+                                   Allocate(sizeofString("example")),
+                               });
   }
 
   SECTION("Arduino String") {
     doc.set(String("example"));
 
     REQUIRE(doc.as<const char*>() == "example"_s);
-    REQUIRE(spy.log() == AllocatorLog{
-                             Allocate(sizeofString("example")),
-                         });
+    REQUIRE(allocator.log() == AllocatorLog{
+                                   Allocate(sizeofString("example")),
+                               });
   }
 
   SECTION("Flash string") {
     doc.set(F("example"));
 
     REQUIRE(doc.as<const char*>() == "example"_s);
-    REQUIRE(spy.log() == AllocatorLog{
-                             Allocate(sizeofString("example")),
-                         });
+    REQUIRE(allocator.log() == AllocatorLog{
+                                   Allocate(sizeofString("example")),
+                               });
   }
 
   SECTION("Flash tiny string") {  // issue #2170
     doc.set(F("abc"));
 
     REQUIRE(doc.as<const char*>() == "abc"_s);
-    REQUIRE(spy.log() == AllocatorLog{});
+    REQUIRE(allocator.log() == AllocatorLog{});
   }
 
 #ifdef HAS_VARIABLE_LENGTH_ARRAY
@@ -107,9 +107,9 @@ TEST_CASE("JsonDocument::set()") {
     doc.set(vla);
 
     REQUIRE(doc.as<const char*>() == "example"_s);
-    REQUIRE(spy.log() == AllocatorLog{
-                             Allocate(sizeofString("example")),
-                         });
+    REQUIRE(allocator.log() == AllocatorLog{
+                                   Allocate(sizeofString("example")),
+                               });
   }
 #endif
 }

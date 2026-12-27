@@ -15,28 +15,28 @@ using ArduinoJson::detail::sizeofPool;
 using ArduinoJson::detail::sizeofString;
 
 TEST_CASE("JsonDocument::clear()") {
-  SpyingAllocator spy;
-  JsonDocument doc(&spy);
+  TestAllocator allocator;
+  JsonDocument doc(&allocator);
 
   SECTION("null") {
     doc.clear();
 
     REQUIRE(doc.isNull());
-    REQUIRE(spy.log() == AllocatorLog{});
+    REQUIRE(allocator.log() == AllocatorLog{});
   }
 
   SECTION("releases resources") {
     doc["hello"_s] = "world"_s;
-    spy.clearLog();
+    allocator.clearLog();
 
     doc.clear();
 
     REQUIRE(doc.isNull());
-    REQUIRE(spy.log() == AllocatorLog{
-                             Deallocate(sizeofPool()),
-                             Deallocate(sizeofString("hello")),
-                             Deallocate(sizeofString("world")),
-                         });
+    REQUIRE(allocator.log() == AllocatorLog{
+                                   Deallocate(sizeofPool()),
+                                   Deallocate(sizeofString("hello")),
+                                   Deallocate(sizeofString("world")),
+                               });
   }
 
   SECTION("clear free list") {  // issue #2034

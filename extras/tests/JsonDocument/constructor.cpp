@@ -13,16 +13,16 @@ using ArduinoJson::detail::sizeofString;
 using ArduinoJson::detail::sizeofStringBuffer;
 
 TEST_CASE("JsonDocument constructor") {
-  SpyingAllocator spyingAllocator;
+  TestAllocator allocator;
 
   SECTION("JsonDocument(size_t)") {
-    { JsonDocument doc(&spyingAllocator); }
-    REQUIRE(spyingAllocator.log() == AllocatorLog{});
+    { JsonDocument doc(&allocator); }
+    REQUIRE(allocator.log() == AllocatorLog{});
   }
 
   SECTION("JsonDocument(const JsonDocument&)") {
     {
-      JsonDocument doc1(&spyingAllocator);
+      JsonDocument doc1(&allocator);
       doc1.set("The size of this string is 32!!"_s);
 
       JsonDocument doc2(doc1);
@@ -30,17 +30,17 @@ TEST_CASE("JsonDocument constructor") {
       REQUIRE(doc1.as<std::string>() == "The size of this string is 32!!");
       REQUIRE(doc2.as<std::string>() == "The size of this string is 32!!");
     }
-    REQUIRE(spyingAllocator.log() == AllocatorLog{
-                                         Allocate(sizeofStringBuffer()),
-                                         Allocate(sizeofStringBuffer()),
-                                         Deallocate(sizeofStringBuffer()),
-                                         Deallocate(sizeofStringBuffer()),
-                                     });
+    REQUIRE(allocator.log() == AllocatorLog{
+                                   Allocate(sizeofStringBuffer()),
+                                   Allocate(sizeofStringBuffer()),
+                                   Deallocate(sizeofStringBuffer()),
+                                   Deallocate(sizeofStringBuffer()),
+                               });
   }
 
   SECTION("JsonDocument(JsonDocument&&)") {
     {
-      JsonDocument doc1(&spyingAllocator);
+      JsonDocument doc1(&allocator);
       doc1.set("The size of this string is 32!!"_s);
 
       JsonDocument doc2(std::move(doc1));
@@ -50,10 +50,10 @@ TEST_CASE("JsonDocument constructor") {
       // NOLINTNEXTLINE(clang-analyzer-cplusplus.Move)
       REQUIRE(doc1.as<std::string>() == "null");
     }
-    REQUIRE(spyingAllocator.log() == AllocatorLog{
-                                         Allocate(sizeofStringBuffer()),
-                                         Deallocate(sizeofStringBuffer()),
-                                     });
+    REQUIRE(allocator.log() == AllocatorLog{
+                                   Allocate(sizeofStringBuffer()),
+                                   Deallocate(sizeofStringBuffer()),
+                               });
   }
 
   SECTION("JsonDocument(JsonObject, Allocator*)") {
@@ -61,14 +61,14 @@ TEST_CASE("JsonDocument constructor") {
     JsonObject obj = doc1.to<JsonObject>();
     obj["hello"] = "world";
 
-    JsonDocument doc2(obj, &spyingAllocator);
+    JsonDocument doc2(obj, &allocator);
 
     REQUIRE(doc2.as<std::string>() == "{\"hello\":\"world\"}");
-    REQUIRE(spyingAllocator.log() == AllocatorLog{
-                                         Allocate(sizeofPool()),
-                                         Allocate(sizeofString("hello")),
-                                         Allocate(sizeofString("world")),
-                                     });
+    REQUIRE(allocator.log() == AllocatorLog{
+                                   Allocate(sizeofPool()),
+                                   Allocate(sizeofString("hello")),
+                                   Allocate(sizeofString("world")),
+                               });
   }
 
   SECTION("JsonDocument(JsonObject)") {
@@ -86,13 +86,13 @@ TEST_CASE("JsonDocument constructor") {
     JsonArray arr = doc1.to<JsonArray>();
     arr.add("hello");
 
-    JsonDocument doc2(arr, &spyingAllocator);
+    JsonDocument doc2(arr, &allocator);
 
     REQUIRE(doc2.as<std::string>() == "[\"hello\"]");
-    REQUIRE(spyingAllocator.log() == AllocatorLog{
-                                         Allocate(sizeofPool()),
-                                         Allocate(sizeofString("hello")),
-                                     });
+    REQUIRE(allocator.log() == AllocatorLog{
+                                   Allocate(sizeofPool()),
+                                   Allocate(sizeofString("hello")),
+                               });
   }
 
   SECTION("JsonDocument(JsonArray)") {
@@ -109,12 +109,12 @@ TEST_CASE("JsonDocument constructor") {
     JsonDocument doc1;
     deserializeJson(doc1, "\"hello\"");
 
-    JsonDocument doc2(doc1.as<JsonVariant>(), &spyingAllocator);
+    JsonDocument doc2(doc1.as<JsonVariant>(), &allocator);
 
     REQUIRE(doc2.as<std::string>() == "hello");
-    REQUIRE(spyingAllocator.log() == AllocatorLog{
-                                         Allocate(sizeofString("hello")),
-                                     });
+    REQUIRE(allocator.log() == AllocatorLog{
+                                   Allocate(sizeofString("hello")),
+                               });
   }
 
   SECTION("JsonDocument(JsonVariant)") {

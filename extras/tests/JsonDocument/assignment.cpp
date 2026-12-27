@@ -12,62 +12,62 @@ using ArduinoJson::detail::sizeofPool;
 using ArduinoJson::detail::sizeofString;
 
 TEST_CASE("JsonDocument assignment") {
-  SpyingAllocator spyingAllocator;
+  TestAllocator allocator;
 
   SECTION("Copy assignment same capacity") {
-    JsonDocument doc1(&spyingAllocator);
+    JsonDocument doc1(&allocator);
     deserializeJson(doc1, "{\"hello\":\"world\"}");
-    JsonDocument doc2(&spyingAllocator);
-    spyingAllocator.clearLog();
+    JsonDocument doc2(&allocator);
+    allocator.clearLog();
 
     doc2 = doc1;
 
     REQUIRE(doc2.as<std::string>() == "{\"hello\":\"world\"}");
 
-    REQUIRE(spyingAllocator.log() == AllocatorLog{
-                                         Allocate(sizeofPool()),
-                                         Allocate(sizeofString("hello")),
-                                         Allocate(sizeofString("world")),
-                                     });
+    REQUIRE(allocator.log() == AllocatorLog{
+                                   Allocate(sizeofPool()),
+                                   Allocate(sizeofString("hello")),
+                                   Allocate(sizeofString("world")),
+                               });
   }
 
   SECTION("Copy assignment reallocates when capacity is smaller") {
-    JsonDocument doc1(&spyingAllocator);
+    JsonDocument doc1(&allocator);
     deserializeJson(doc1, "[{\"hello\":\"world\"}]");
-    JsonDocument doc2(&spyingAllocator);
-    spyingAllocator.clearLog();
+    JsonDocument doc2(&allocator);
+    allocator.clearLog();
 
     doc2 = doc1;
 
     REQUIRE(doc2.as<std::string>() == "[{\"hello\":\"world\"}]");
-    REQUIRE(spyingAllocator.log() == AllocatorLog{
-                                         Allocate(sizeofPool()),
-                                         Allocate(sizeofString("hello")),
-                                         Allocate(sizeofString("world")),
-                                     });
+    REQUIRE(allocator.log() == AllocatorLog{
+                                   Allocate(sizeofPool()),
+                                   Allocate(sizeofString("hello")),
+                                   Allocate(sizeofString("world")),
+                               });
   }
 
   SECTION("Copy assignment reallocates when capacity is larger") {
-    JsonDocument doc1(&spyingAllocator);
+    JsonDocument doc1(&allocator);
     deserializeJson(doc1, "{\"hello\":\"world\"}");
-    JsonDocument doc2(&spyingAllocator);
-    spyingAllocator.clearLog();
+    JsonDocument doc2(&allocator);
+    allocator.clearLog();
 
     doc2 = doc1;
 
     REQUIRE(doc2.as<std::string>() == "{\"hello\":\"world\"}");
-    REQUIRE(spyingAllocator.log() == AllocatorLog{
-                                         Allocate(sizeofPool()),
-                                         Allocate(sizeofString("hello")),
-                                         Allocate(sizeofString("world")),
-                                     });
+    REQUIRE(allocator.log() == AllocatorLog{
+                                   Allocate(sizeofPool()),
+                                   Allocate(sizeofString("hello")),
+                                   Allocate(sizeofString("world")),
+                               });
   }
 
   SECTION("Move assign") {
     {
-      JsonDocument doc1(&spyingAllocator);
+      JsonDocument doc1(&allocator);
       doc1["hello"_s] = "world"_s;
-      JsonDocument doc2(&spyingAllocator);
+      JsonDocument doc2(&allocator);
 
       doc2 = std::move(doc1);
 
@@ -76,14 +76,14 @@ TEST_CASE("JsonDocument assignment") {
       // NOLINTNEXTLINE(clang-analyzer-cplusplus.Move)
       REQUIRE(doc1.as<std::string>() == "null");
     }
-    REQUIRE(spyingAllocator.log() == AllocatorLog{
-                                         Allocate(sizeofPool()),
-                                         Allocate(sizeofString("hello")),
-                                         Allocate(sizeofString("world")),
-                                         Deallocate(sizeofString("hello")),
-                                         Deallocate(sizeofString("world")),
-                                         Deallocate(sizeofPool()),
-                                     });
+    REQUIRE(allocator.log() == AllocatorLog{
+                                   Allocate(sizeofPool()),
+                                   Allocate(sizeofString("hello")),
+                                   Allocate(sizeofString("world")),
+                                   Deallocate(sizeofString("hello")),
+                                   Deallocate(sizeofString("world")),
+                                   Deallocate(sizeofPool()),
+                               });
   }
 
   SECTION("Assign from JsonObject") {

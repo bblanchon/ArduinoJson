@@ -17,8 +17,8 @@ using ArduinoJson::detail::sizeofString;
 using ArduinoJson::detail::sizeofStringBuffer;
 
 TEST_CASE("deserializeJson(char*)") {
-  SpyingAllocator spy;
-  JsonDocument doc(&spy);
+  TestAllocator allocator;
+  JsonDocument doc(&allocator);
 
   char input[] = "{\"hello\":\"world\"}";
 
@@ -26,7 +26,7 @@ TEST_CASE("deserializeJson(char*)") {
 
   REQUIRE(err == DeserializationError::Ok);
 
-  REQUIRE(spy.log() ==
+  REQUIRE(allocator.log() ==
           AllocatorLog{
               Allocate(sizeofStringBuffer()),
               Allocate(sizeofPool()),

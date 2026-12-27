@@ -43,14 +43,14 @@ class ArmoredAllocator : public Allocator {
 
 TEST_CASE("JsonDocument::shrinkToFit()") {
   ArmoredAllocator armoredAllocator;
-  SpyingAllocator spyingAllocator(&armoredAllocator);
-  JsonDocument doc(&spyingAllocator);
+  TestAllocator allocator(&armoredAllocator);
+  JsonDocument doc(&allocator);
 
   SECTION("null") {
     doc.shrinkToFit();
 
     REQUIRE(doc.as<std::string>() == "null");
-    REQUIRE(spyingAllocator.log() == AllocatorLog{});
+    REQUIRE(allocator.log() == AllocatorLog{});
   }
 
   SECTION("empty object") {
@@ -59,7 +59,7 @@ TEST_CASE("JsonDocument::shrinkToFit()") {
     doc.shrinkToFit();
 
     REQUIRE(doc.as<std::string>() == "{}");
-    REQUIRE(spyingAllocator.log() == AllocatorLog{});
+    REQUIRE(allocator.log() == AllocatorLog{});
   }
 
   SECTION("empty array") {
@@ -68,7 +68,7 @@ TEST_CASE("JsonDocument::shrinkToFit()") {
     doc.shrinkToFit();
 
     REQUIRE(doc.as<std::string>() == "[]");
-    REQUIRE(spyingAllocator.log() == AllocatorLog{});
+    REQUIRE(allocator.log() == AllocatorLog{});
   }
 
   SECTION("string") {
@@ -78,9 +78,9 @@ TEST_CASE("JsonDocument::shrinkToFit()") {
     doc.shrinkToFit();
 
     REQUIRE(doc.as<std::string>() == "abcdefg");
-    REQUIRE(spyingAllocator.log() == AllocatorLog{
-                                         Allocate(sizeofString("abcdefg")),
-                                     });
+    REQUIRE(allocator.log() == AllocatorLog{
+                                   Allocate(sizeofString("abcdefg")),
+                               });
   }
 
   SECTION("raw string") {
@@ -89,9 +89,9 @@ TEST_CASE("JsonDocument::shrinkToFit()") {
     doc.shrinkToFit();
 
     REQUIRE(doc.as<std::string>() == "[{},12]");
-    REQUIRE(spyingAllocator.log() == AllocatorLog{
-                                         Allocate(sizeofString("[{},12]")),
-                                     });
+    REQUIRE(allocator.log() == AllocatorLog{
+                                   Allocate(sizeofString("[{},12]")),
+                               });
   }
 
   SECTION("object key") {
@@ -100,12 +100,11 @@ TEST_CASE("JsonDocument::shrinkToFit()") {
     doc.shrinkToFit();
 
     REQUIRE(doc.as<std::string>() == "{\"abcdefg\":42}");
-    REQUIRE(spyingAllocator.log() ==
-            AllocatorLog{
-                Allocate(sizeofPool()),
-                Allocate(sizeofString("abcdefg")),
-                Reallocate(sizeofPool(), sizeofObject(1)),
-            });
+    REQUIRE(allocator.log() == AllocatorLog{
+                                   Allocate(sizeofPool()),
+                                   Allocate(sizeofString("abcdefg")),
+                                   Reallocate(sizeofPool(), sizeofObject(1)),
+                               });
   }
 
   SECTION("string in array") {
@@ -114,12 +113,11 @@ TEST_CASE("JsonDocument::shrinkToFit()") {
     doc.shrinkToFit();
 
     REQUIRE(doc.as<std::string>() == "[\"abcdefg\"]");
-    REQUIRE(spyingAllocator.log() ==
-            AllocatorLog{
-                Allocate(sizeofPool()),
-                Allocate(sizeofString("abcdefg")),
-                Reallocate(sizeofPool(), sizeofArray(1)),
-            });
+    REQUIRE(allocator.log() == AllocatorLog{
+                                   Allocate(sizeofPool()),
+                                   Allocate(sizeofString("abcdefg")),
+                                   Reallocate(sizeofPool(), sizeofArray(1)),
+                               });
   }
 
   SECTION("string in object") {
@@ -128,11 +126,10 @@ TEST_CASE("JsonDocument::shrinkToFit()") {
     doc.shrinkToFit();
 
     REQUIRE(doc.as<std::string>() == "{\"key\":\"abcdefg\"}");
-    REQUIRE(spyingAllocator.log() ==
-            AllocatorLog{
-                Allocate(sizeofPool()),
-                Allocate(sizeofString("abcdefg")),
-                Reallocate(sizeofPool(), sizeofPool(2)),
-            });
+    REQUIRE(allocator.log() == AllocatorLog{
+                                   Allocate(sizeofPool()),
+                                   Allocate(sizeofString("abcdefg")),
+                                   Reallocate(sizeofPool(), sizeofPool(2)),
+                               });
   }
 }

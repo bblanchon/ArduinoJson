@@ -54,9 +54,8 @@ struct PrintableString : public Printable {
 };
 
 TEST_CASE("Printable") {
-  TimebombAllocator timebomb;
-  SpyingAllocator spy(&timebomb);
-  JsonDocument doc(&spy);
+  TestAllocator allocator;
+  JsonDocument doc(&allocator);
 
   SECTION("Doesn't overflow") {
     const char* value = "example";
@@ -69,7 +68,7 @@ TEST_CASE("Printable") {
       CHECK(doc.as<std::string>() == value);
       CHECK(printable.totalBytesWritten() == 7);
       CHECK(doc.overflowed() == false);
-      CHECK(spy.log() ==
+      CHECK(allocator.log() ==
             AllocatorLog{
                 Allocate(sizeofStringBuffer()),
                 Reallocate(sizeofStringBuffer(), sizeofString("example")),
@@ -82,7 +81,7 @@ TEST_CASE("Printable") {
       CHECK(doc.as<std::string>() == value);
       CHECK(printable.totalBytesWritten() == 7);
       CHECK(doc.overflowed() == false);
-      CHECK(spy.log() ==
+      CHECK(allocator.log() ==
             AllocatorLog{
                 Allocate(sizeofStringBuffer()),
                 Reallocate(sizeofStringBuffer(), sizeofString("example")),
@@ -91,7 +90,7 @@ TEST_CASE("Printable") {
   }
 
   SECTION("First allocation fails") {
-    timebomb.setCountdown(0);
+    allocator.setTimebomb(0);
     const char* value = "hello world";
 
     doc.set(666);  // to make sure we override the value
@@ -105,9 +104,9 @@ TEST_CASE("Printable") {
       CHECK(doc.isNull());
       CHECK(printable.totalBytesWritten() == 0);
       CHECK(doc.overflowed() == true);
-      CHECK(spy.log() == AllocatorLog{
-                             AllocateFail(sizeofStringBuffer()),
-                         });
+      CHECK(allocator.log() == AllocatorLog{
+                                   AllocateFail(sizeofStringBuffer()),
+                               });
     }
 
     SECTION("Via Print::write(const char*, size_t)") {
@@ -119,14 +118,14 @@ TEST_CASE("Printable") {
       CHECK(doc.isNull());
       CHECK(printable.totalBytesWritten() == 0);
       CHECK(doc.overflowed() == true);
-      CHECK(spy.log() == AllocatorLog{
-                             AllocateFail(sizeofStringBuffer()),
-                         });
+      CHECK(allocator.log() == AllocatorLog{
+                                   AllocateFail(sizeofStringBuffer()),
+                               });
     }
   }
 
   SECTION("Reallocation fails") {
-    timebomb.setCountdown(1);
+    allocator.setTimebomb(1);
     const char* value = "Lorem ipsum dolor sit amet, cons";  // > 31 chars
 
     doc.set(666);  // to make sure we override the value
@@ -140,7 +139,7 @@ TEST_CASE("Printable") {
       CHECK(doc.isNull());
       CHECK(printable.totalBytesWritten() == 31);
       CHECK(doc.overflowed() == true);
-      CHECK(spy.log() ==
+      CHECK(allocator.log() ==
             AllocatorLog{
                 Allocate(sizeofStringBuffer()),
                 ReallocateFail(sizeofStringBuffer(), sizeofStringBuffer(2)),
@@ -157,7 +156,7 @@ TEST_CASE("Printable") {
       CHECK(doc.isNull());
       CHECK(printable.totalBytesWritten() == 31);
       CHECK(doc.overflowed() == true);
-      CHECK(spy.log() ==
+      CHECK(allocator.log() ==
             AllocatorLog{
                 Allocate(sizeofStringBuffer()),
                 ReallocateFail(sizeofStringBuffer(), sizeofStringBuffer(2)),
@@ -180,7 +179,7 @@ TEST_CASE("Printable") {
     REQUIRE(doc.size() == 2);
     CHECK(doc[0] == "Hello World!");
     CHECK(doc[1] == "Hello World!");
-    CHECK(spy.log() ==
+    CHECK(allocator.log() ==
           AllocatorLog{
               Allocate(sizeofPool()),
               Allocate(sizeofStringBuffer()),

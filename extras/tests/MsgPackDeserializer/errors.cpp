@@ -186,7 +186,8 @@ TEST_CASE("deserializeMsgPack() returns IncompleteInput") {
 
 TEST_CASE(
     "deserializeMsgPack() returns NoMemory when string allocation fails") {
-  TimebombAllocator allocator(0);
+  TestAllocator allocator;
+  allocator.setTimebomb(0);
   JsonDocument doc(&allocator);
 
   SECTION("fixstr") {
@@ -202,7 +203,8 @@ TEST_CASE(
 
 TEST_CASE(
     "deserializeMsgPack() returns NoMemory if extension allocation fails") {
-  TimebombAllocator allocator(0);
+  TestAllocator allocator;
+  allocator.setTimebomb(0);
   JsonDocument doc(&allocator);
 
   SECTION("uint32_t should pass") {

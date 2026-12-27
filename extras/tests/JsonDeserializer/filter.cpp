@@ -708,9 +708,9 @@ TEST_CASE("Filtering") {
 
   for (auto& tc : testCases) {
     SECTION(tc.description) {
-      SpyingAllocator spy;
+      TestAllocator allocator;
       JsonDocument filter;
-      JsonDocument doc(&spy);
+      JsonDocument doc(&allocator);
 
       REQUIRE(deserializeJson(filter, tc.filter) == DeserializationError::Ok);
 
@@ -722,7 +722,7 @@ TEST_CASE("Filtering") {
       CHECK(doc.as<std::string>() == tc.output);
 
       doc.shrinkToFit();
-      CHECK(spy.allocatedBytes() == tc.memoryUsage);
+      CHECK(allocator.allocatedBytes() == tc.memoryUsage);
     }
   }
 }
@@ -820,14 +820,14 @@ TEST_CASE("Overloads") {
 
 TEST_CASE("shrink filter") {
   JsonDocument doc;
-  SpyingAllocator spy;
-  JsonDocument filter(&spy);
+  TestAllocator allocator;
+  JsonDocument filter(&allocator);
   filter["a"] = true;
-  spy.clearLog();
+  allocator.clearLog();
 
   deserializeJson(doc, "{}", DeserializationOption::Filter(filter));
 
-  REQUIRE(spy.log() == AllocatorLog{
-                           Reallocate(sizeofPool(), sizeofObject(1)),
-                       });
+  REQUIRE(allocator.log() == AllocatorLog{
+                                 Reallocate(sizeofPool(), sizeofObject(1)),
+                             });
 }

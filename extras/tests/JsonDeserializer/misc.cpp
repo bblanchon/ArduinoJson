@@ -10,8 +10,8 @@
 using ArduinoJson::detail::sizeofArray;
 
 TEST_CASE("deserializeJson() misc cases") {
-  SpyingAllocator spy;
-  JsonDocument doc(&spy);
+  TestAllocator allocator;
+  JsonDocument doc(&allocator);
 
   SECTION("null") {
     DeserializationError err = deserializeJson(doc, "null");
@@ -37,13 +37,13 @@ TEST_CASE("deserializeJson() misc cases") {
 
   SECTION("Should clear the JsonVariant") {
     deserializeJson(doc, "[1,2,3]");
-    spy.clearLog();
+    allocator.clearLog();
 
     deserializeJson(doc, "{}");
 
     REQUIRE(doc.is<JsonObject>());
-    REQUIRE(spy.log() == AllocatorLog{
-                             Deallocate(sizeofArray(3)),
-                         });
+    REQUIRE(allocator.log() == AllocatorLog{
+                                   Deallocate(sizeofArray(3)),
+                               });
   }
 }

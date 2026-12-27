@@ -11,15 +11,15 @@
 using namespace ArduinoJson::detail;
 
 TEST_CASE("ResourceManager::size()") {
-  TimebombAllocator timebomb;
-  ResourceManager resources(&timebomb);
+  TestAllocator allocator;
+  ResourceManager resources(&allocator);
 
   SECTION("Initial size is 0") {
     REQUIRE(0 == resources.size());
   }
 
   SECTION("Doesn't grow when allocation of second pool fails") {
-    timebomb.setCountdown(1);
+    allocator.setTimebomb(1);
     for (size_t i = 0; i < ARDUINOJSON_POOL_CAPACITY; i++)
       resources.allocVariant();
     size_t size = resources.size();

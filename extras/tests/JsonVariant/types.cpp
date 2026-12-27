@@ -33,8 +33,8 @@ void checkNumericType() {
 }
 
 TEST_CASE("JsonVariant set()/get()") {
-  SpyingAllocator spy;
-  JsonDocument doc(&spy);
+  TestAllocator allocator;
+  JsonDocument doc(&allocator);
   JsonVariant variant = doc.to<JsonVariant>();
 
 #if ARDUINOJSON_USE_LONG_LONG
@@ -49,13 +49,13 @@ TEST_CASE("JsonVariant set()/get()") {
   SECTION("False") {
     variant.set(false);
     REQUIRE(variant.as<bool>() == false);
-    REQUIRE(spy.log() == AllocatorLog{});
+    REQUIRE(allocator.log() == AllocatorLog{});
   }
 
   SECTION("True") {
     variant.set(true);
     REQUIRE(variant.as<bool>() == true);
-    REQUIRE(spy.log() == AllocatorLog{});
+    REQUIRE(allocator.log() == AllocatorLog{});
   }
 
   SECTION("Double") {

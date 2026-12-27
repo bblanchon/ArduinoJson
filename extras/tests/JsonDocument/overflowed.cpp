@@ -9,75 +9,75 @@
 #include "Literals.hpp"
 
 TEST_CASE("JsonDocument::overflowed()") {
-  TimebombAllocator timebomb;
-  JsonDocument doc(&timebomb);
+  TestAllocator allocator;
+  JsonDocument doc(&allocator);
 
   SECTION("returns false on a fresh object") {
-    timebomb.setCountdown(0);
+    allocator.setTimebomb(0);
     CHECK(doc.overflowed() == false);
   }
 
   SECTION("returns true after a failed insertion") {
-    timebomb.setCountdown(0);
+    allocator.setTimebomb(0);
     doc.add(0);
     CHECK(doc.overflowed() == true);
   }
 
   SECTION("returns false after successful insertion") {
-    timebomb.setCountdown(2);
+    allocator.setTimebomb(2);
     doc.add(0);
     CHECK(doc.overflowed() == false);
   }
 
   SECTION("returns true after a failed string copy") {
-    timebomb.setCountdown(0);
+    allocator.setTimebomb(0);
     doc.add("example"_s);
     CHECK(doc.overflowed() == true);
   }
 
   SECTION("returns false after a successful string copy") {
-    timebomb.setCountdown(3);
+    allocator.setTimebomb(3);
     doc.add("example"_s);
     CHECK(doc.overflowed() == false);
   }
 
   SECTION("returns true after a failed member add") {
-    timebomb.setCountdown(0);
+    allocator.setTimebomb(0);
     doc["example"] = true;
     CHECK(doc.overflowed() == true);
   }
 
   SECTION("returns true after a failed deserialization") {
-    timebomb.setCountdown(0);
+    allocator.setTimebomb(0);
     deserializeJson(doc, "[1, 2]");
     CHECK(doc.overflowed() == true);
   }
 
   SECTION("returns false after a successful deserialization") {
-    timebomb.setCountdown(3);
+    allocator.setTimebomb(3);
     deserializeJson(doc, "[\"example\"]");
     CHECK(doc.overflowed() == false);
   }
 
   SECTION("returns false after clear()") {
-    timebomb.setCountdown(0);
+    allocator.setTimebomb(0);
     doc.add(0);
     doc.clear();
     CHECK(doc.overflowed() == false);
   }
 
   SECTION("remains false after shrinkToFit()") {
-    timebomb.setCountdown(2);
+    allocator.setTimebomb(2);
     doc.add(0);
-    timebomb.setCountdown(2);
+    allocator.setTimebomb(2);
     doc.shrinkToFit();
     CHECK(doc.overflowed() == false);
   }
 
   SECTION("remains true after shrinkToFit()") {
-    timebomb.setCountdown(0);
+    allocator.setTimebomb(0);
     doc.add(0);
-    timebomb.setCountdown(2);
+    allocator.setTimebomb(2);
     doc.shrinkToFit();
     CHECK(doc.overflowed() == true);
   }

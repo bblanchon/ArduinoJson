@@ -12,8 +12,8 @@
 using namespace ArduinoJson::detail;
 
 TEST_CASE("ResourceManager::allocVariant()") {
-  TimebombAllocator timebomb;
-  ResourceManager resources(&timebomb);
+  TestAllocator allocator;
+  ResourceManager resources(&allocator);
 
   SECTION("Returns different pointer") {
     auto s1 = resources.allocVariant();
@@ -46,7 +46,7 @@ TEST_CASE("ResourceManager::allocVariant()") {
   }
 
   SECTION("Returns null if pool list allocation fails") {
-    timebomb.setCountdown(0);
+    allocator.setTimebomb(0);
 
     auto variant = resources.allocVariant();
     REQUIRE(variant.id() == NULL_SLOT);
@@ -54,10 +54,10 @@ TEST_CASE("ResourceManager::allocVariant()") {
   }
 
   SECTION("Returns null if pool allocation fails") {
-    timebomb.setCountdown(0);
+    allocator.setTimebomb(0);
     resources.allocVariant();
 
-    timebomb.setCountdown(0);
+    allocator.setTimebomb(0);
     auto variant = resources.allocVariant();
 
     REQUIRE(variant.id() == NULL_SLOT);

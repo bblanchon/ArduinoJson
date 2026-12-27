@@ -23,8 +23,8 @@ using ArduinoJson::detail::sizeofPool;
 using ArduinoJson::detail::sizeofString;
 
 TEST_CASE("string_view") {
-  SpyingAllocator spy;
-  JsonDocument doc(&spy);
+  TestAllocator allocator;
+  JsonDocument doc(&allocator);
   JsonVariant variant = doc.to<JsonVariant>();
 
   SECTION("deserializeJson()") {
@@ -73,11 +73,11 @@ TEST_CASE("string_view") {
     doc.add(std::string_view("example\0tree", 12));
     doc.add(std::string_view("example\0tree and a half", 12));
 
-    REQUIRE(spy.log() == AllocatorLog{
-                             Allocate(sizeofPool()),
-                             Allocate(sizeofString("example")),
-                             Allocate(sizeofString("example tree")),
-                         });
+    REQUIRE(allocator.log() == AllocatorLog{
+                                   Allocate(sizeofPool()),
+                                   Allocate(sizeofString("example")),
+                                   Allocate(sizeofString("example tree")),
+                               });
   }
 
   SECTION("as<std::string_view>()") {

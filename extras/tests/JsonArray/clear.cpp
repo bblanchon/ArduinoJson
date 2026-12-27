@@ -28,8 +28,8 @@ TEST_CASE("JsonArray::clear()") {
   }
 
   SECTION("Removed elements are recycled") {
-    SpyingAllocator spy;
-    JsonDocument doc(&spy);
+    TestAllocator allocator;
+    JsonDocument doc(&allocator);
     JsonArray array = doc.to<JsonArray>();
 
     // fill the pool entirely
@@ -41,8 +41,8 @@ TEST_CASE("JsonArray::clear()") {
     for (int i = 0; i < ARDUINOJSON_POOL_CAPACITY; i++)
       array.add(i);
 
-    REQUIRE(spy.log() == AllocatorLog{
-                             Allocate(sizeofPool()),
-                         });
+    REQUIRE(allocator.log() == AllocatorLog{
+                                   Allocate(sizeofPool()),
+                               });
   }
 }

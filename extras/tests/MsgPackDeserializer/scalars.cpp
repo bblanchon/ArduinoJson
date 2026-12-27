@@ -21,8 +21,9 @@ static void checkValue(const char* input, T expected) {
 
 static void checkError(int timebombCountDown, const char* input,
                        DeserializationError expected) {
-  TimebombAllocator timebomb(timebombCountDown);
-  JsonDocument doc(&timebomb);
+  TestAllocator allocator;
+  JsonDocument doc(&allocator);
+  allocator.setTimebomb(timebombCountDown);
 
   DeserializationError error = deserializeMsgPack(doc, input);
 

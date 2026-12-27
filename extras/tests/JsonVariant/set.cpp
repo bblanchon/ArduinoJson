@@ -13,8 +13,8 @@ using namespace ArduinoJson::detail;
 enum ErrorCode { ERROR_01 = 1, ERROR_10 = 10 };
 
 TEST_CASE("JsonVariant::set() when there is enough memory") {
-  SpyingAllocator spy;
-  JsonDocument doc(&spy);
+  TestAllocator allocator;
+  JsonDocument doc(&allocator);
   JsonVariant variant = doc.to<JsonVariant>();
 
   SECTION("string literal") {
@@ -22,9 +22,9 @@ TEST_CASE("JsonVariant::set() when there is enough memory") {
 
     REQUIRE(result == true);
     REQUIRE(variant == "hello world"_s);  // stores by copy
-    REQUIRE(spy.log() == AllocatorLog{
-                             Allocate(sizeofString(11)),
-                         });
+    REQUIRE(allocator.log() == AllocatorLog{
+                                   Allocate(sizeofString(11)),
+                               });
   }
 
   SECTION("const char*") {
@@ -36,9 +36,9 @@ TEST_CASE("JsonVariant::set() when there is enough memory") {
 
     REQUIRE(result == true);
     REQUIRE(variant == "hello");  // stores by copy
-    REQUIRE(spy.log() == AllocatorLog{
-                             Allocate(sizeofString("hello")),
-                         });
+    REQUIRE(allocator.log() == AllocatorLog{
+                                   Allocate(sizeofString("hello")),
+                               });
   }
 
   SECTION("(const char*)0") {
@@ -47,7 +47,7 @@ TEST_CASE("JsonVariant::set() when there is enough memory") {
     REQUIRE(result == true);
     REQUIRE(variant.isNull());
     REQUIRE(variant.as<const char*>() == nullptr);
-    REQUIRE(spy.log() == AllocatorLog{});
+    REQUIRE(allocator.log() == AllocatorLog{});
   }
 
   SECTION("char*") {
@@ -59,9 +59,9 @@ TEST_CASE("JsonVariant::set() when there is enough memory") {
 
     REQUIRE(result == true);
     REQUIRE(variant == "hello");  // stores by copy
-    REQUIRE(spy.log() == AllocatorLog{
-                             Allocate(sizeofString("hello")),
-                         });
+    REQUIRE(allocator.log() == AllocatorLog{
+                                   Allocate(sizeofString("hello")),
+                               });
   }
 
   SECTION("char* (tiny string optimization)") {
@@ -73,7 +73,7 @@ TEST_CASE("JsonVariant::set() when there is enough memory") {
 
     REQUIRE(result == true);
     REQUIRE(variant == "abc");  // stores by copy
-    REQUIRE(spy.log() == AllocatorLog{});
+    REQUIRE(allocator.log() == AllocatorLog{});
   }
 
   SECTION("(char*)0") {
@@ -81,7 +81,7 @@ TEST_CASE("JsonVariant::set() when there is enough memory") {
 
     REQUIRE(result == true);
     REQUIRE(variant.isNull());
-    REQUIRE(spy.log() == AllocatorLog{});
+    REQUIRE(allocator.log() == AllocatorLog{});
   }
 
   SECTION("unsigned char*") {
@@ -93,9 +93,9 @@ TEST_CASE("JsonVariant::set() when there is enough memory") {
 
     REQUIRE(result == true);
     REQUIRE(variant == "hello");  // stores by copy
-    REQUIRE(spy.log() == AllocatorLog{
-                             Allocate(sizeofString("hello")),
-                         });
+    REQUIRE(allocator.log() == AllocatorLog{
+                                   Allocate(sizeofString("hello")),
+                               });
   }
 
   SECTION("signed char*") {
@@ -107,9 +107,9 @@ TEST_CASE("JsonVariant::set() when there is enough memory") {
 
     REQUIRE(result == true);
     REQUIRE(variant == "hello");  // stores by copy
-    REQUIRE(spy.log() == AllocatorLog{
-                             Allocate(sizeofString("hello")),
-                         });
+    REQUIRE(allocator.log() == AllocatorLog{
+                                   Allocate(sizeofString("hello")),
+                               });
   }
 
 #ifdef HAS_VARIABLE_LENGTH_ARRAY
@@ -123,9 +123,9 @@ TEST_CASE("JsonVariant::set() when there is enough memory") {
 
     REQUIRE(result == true);
     REQUIRE(variant == "hello");  // stores by copy
-    REQUIRE(spy.log() == AllocatorLog{
-                             Allocate(sizeofString("hello")),
-                         });
+    REQUIRE(allocator.log() == AllocatorLog{
+                                   Allocate(sizeofString("hello")),
+                               });
   }
 #endif
 
@@ -136,9 +136,9 @@ TEST_CASE("JsonVariant::set() when there is enough memory") {
 
     REQUIRE(result == true);
     REQUIRE(variant == "hello\0world"_s);  // stores by copy
-    REQUIRE(spy.log() == AllocatorLog{
-                             Allocate(sizeofString("hello?world")),
-                         });
+    REQUIRE(allocator.log() == AllocatorLog{
+                                   Allocate(sizeofString("hello?world")),
+                               });
   }
 
   SECTION("JsonString") {
@@ -150,9 +150,9 @@ TEST_CASE("JsonVariant::set() when there is enough memory") {
 
     REQUIRE(result == true);
     REQUIRE(variant == "hello");  // stores by copy
-    REQUIRE(spy.log() == AllocatorLog{
-                             Allocate(sizeofString("hello")),
-                         });
+    REQUIRE(allocator.log() == AllocatorLog{
+                                   Allocate(sizeofString("hello")),
+                               });
   }
 
   SECTION("enum") {
@@ -163,7 +163,7 @@ TEST_CASE("JsonVariant::set() when there is enough memory") {
     REQUIRE(result == true);
     REQUIRE(variant.is<int>() == true);
     REQUIRE(variant.as<int>() == 10);
-    REQUIRE(spy.log() == AllocatorLog{});
+    REQUIRE(allocator.log() == AllocatorLog{});
   }
 
   SECTION("float") {
@@ -172,7 +172,7 @@ TEST_CASE("JsonVariant::set() when there is enough memory") {
     REQUIRE(result == true);
     REQUIRE(variant.is<float>() == true);
     REQUIRE(variant.as<float>() == 1.2f);
-    REQUIRE(spy.log() == AllocatorLog{});
+    REQUIRE(allocator.log() == AllocatorLog{});
   }
 
   SECTION("double") {
@@ -182,11 +182,11 @@ TEST_CASE("JsonVariant::set() when there is enough memory") {
     REQUIRE(result == true);
     REQUIRE(variant.is<double>() == true);
     REQUIRE(variant.as<double>() == 1.2);
-    REQUIRE(spy.log() == AllocatorLog{
-                             Allocate(sizeofPool<EightByteValue>()),
-                             Reallocate(sizeofPool<EightByteValue>(),
-                                        sizeofPool<EightByteValue>(1)),
-                         });
+    REQUIRE(allocator.log() == AllocatorLog{
+                                   Allocate(sizeofPool<EightByteValue>()),
+                                   Reallocate(sizeofPool<EightByteValue>(),
+                                              sizeofPool<EightByteValue>(1)),
+                               });
   }
 
   SECTION("int32_t") {
@@ -195,7 +195,7 @@ TEST_CASE("JsonVariant::set() when there is enough memory") {
     REQUIRE(result == true);
     REQUIRE(variant.is<int32_t>() == true);
     REQUIRE(variant.as<int32_t>() == 42);
-    REQUIRE(spy.log() == AllocatorLog{});
+    REQUIRE(allocator.log() == AllocatorLog{});
   }
 
   SECTION("int64_t") {
@@ -205,11 +205,11 @@ TEST_CASE("JsonVariant::set() when there is enough memory") {
     REQUIRE(result == true);
     REQUIRE(variant.is<int64_t>() == true);
     REQUIRE(variant.as<int64_t>() == -2147483649LL);
-    REQUIRE(spy.log() == AllocatorLog{
-                             Allocate(sizeofPool<EightByteValue>()),
-                             Reallocate(sizeofPool<EightByteValue>(),
-                                        sizeofPool<EightByteValue>(1)),
-                         });
+    REQUIRE(allocator.log() == AllocatorLog{
+                                   Allocate(sizeofPool<EightByteValue>()),
+                                   Reallocate(sizeofPool<EightByteValue>(),
+                                              sizeofPool<EightByteValue>(1)),
+                               });
   }
 
   SECTION("uint32_t") {
@@ -218,7 +218,7 @@ TEST_CASE("JsonVariant::set() when there is enough memory") {
     REQUIRE(result == true);
     REQUIRE(variant.is<uint32_t>() == true);
     REQUIRE(variant.as<uint32_t>() == 42);
-    REQUIRE(spy.log() == AllocatorLog{});
+    REQUIRE(allocator.log() == AllocatorLog{});
   }
 
   SECTION("uint64_t") {
@@ -228,11 +228,11 @@ TEST_CASE("JsonVariant::set() when there is enough memory") {
     REQUIRE(result == true);
     REQUIRE(variant.is<uint64_t>() == true);
     REQUIRE(variant.as<uint64_t>() == 4294967296);
-    REQUIRE(spy.log() == AllocatorLog{
-                             Allocate(sizeofPool<EightByteValue>()),
-                             Reallocate(sizeofPool<EightByteValue>(),
-                                        sizeofPool<EightByteValue>(1)),
-                         });
+    REQUIRE(allocator.log() == AllocatorLog{
+                                   Allocate(sizeofPool<EightByteValue>()),
+                                   Reallocate(sizeofPool<EightByteValue>(),
+                                              sizeofPool<EightByteValue>(1)),
+                               });
   }
 
   SECTION("JsonDocument") {
@@ -250,8 +250,9 @@ TEST_CASE("JsonVariant::set() when there is enough memory") {
 }
 
 TEST_CASE("JsonVariant::set() with not enough memory") {
-  TimebombAllocator timebomb(0);
-  JsonDocument doc(&timebomb);
+  TestAllocator allocator;
+  allocator.setTimebomb(0);
+  JsonDocument doc(&allocator);
 
   JsonVariant v = doc.to<JsonVariant>();
 
@@ -321,77 +322,77 @@ TEST_CASE("JsonVariant::set() with not enough memory") {
 }
 
 TEST_CASE("JsonVariant::set() releases the previous value") {
-  SpyingAllocator spy;
-  JsonDocument doc(&spy);
+  TestAllocator allocator;
+  JsonDocument doc(&allocator);
   doc["hello"] = "world"_s;
-  spy.clearLog();
+  allocator.clearLog();
 
   JsonVariant v = doc["hello"];
 
   SECTION("int") {
     v.set(42);
-    REQUIRE(spy.log() == AllocatorLog{
-                             Deallocate(sizeofString("world")),
-                         });
+    REQUIRE(allocator.log() == AllocatorLog{
+                                   Deallocate(sizeofString("world")),
+                               });
   }
 
   SECTION("bool") {
     v.set(false);
-    REQUIRE(spy.log() == AllocatorLog{
-                             Deallocate(sizeofString("world")),
-                         });
+    REQUIRE(allocator.log() == AllocatorLog{
+                                   Deallocate(sizeofString("world")),
+                               });
   }
 
   SECTION("const char*") {
     v.set("hello");
-    REQUIRE(spy.log() == AllocatorLog{
-                             Deallocate(sizeofString("world")),
-                         });
+    REQUIRE(allocator.log() == AllocatorLog{
+                                   Deallocate(sizeofString("world")),
+                               });
   }
 
   SECTION("float") {
     v.set(1.2f);
-    REQUIRE(spy.log() == AllocatorLog{
-                             Deallocate(sizeofString("world")),
-                         });
+    REQUIRE(allocator.log() == AllocatorLog{
+                                   Deallocate(sizeofString("world")),
+                               });
   }
 
   SECTION("Serialized<const char*>") {
     v.set(serialized("[]"));
-    REQUIRE(spy.log() == AllocatorLog{
-                             Deallocate(sizeofString("world")),
-                             Allocate(sizeofString("[]")),
-                         });
+    REQUIRE(allocator.log() == AllocatorLog{
+                                   Deallocate(sizeofString("world")),
+                                   Allocate(sizeofString("[]")),
+                               });
   }
 }
 
 TEST_CASE("JsonVariant::set() reuses 8-bit slot") {
-  SpyingAllocator spy;
-  JsonDocument doc(&spy);
+  TestAllocator allocator;
+  JsonDocument doc(&allocator);
   JsonVariant variant = doc.to<JsonVariant>();
 
   variant.set(1.2);
   doc.shrinkToFit();
-  spy.clearLog();
+  allocator.clearLog();
 
   SECTION("double") {
     bool result = variant.set(3.4);
 
     REQUIRE(result == true);
-    REQUIRE(spy.log() == AllocatorLog{});
+    REQUIRE(allocator.log() == AllocatorLog{});
   }
 
   SECTION("int64_t") {
     bool result = variant.set(-2147483649LL);
 
     REQUIRE(result == true);
-    REQUIRE(spy.log() == AllocatorLog{});
+    REQUIRE(allocator.log() == AllocatorLog{});
   }
 
   SECTION("uint64_t") {
     bool result = variant.set(4294967296U);
 
     REQUIRE(result == true);
-    REQUIRE(spy.log() == AllocatorLog{});
+    REQUIRE(allocator.log() == AllocatorLog{});
   }
 }

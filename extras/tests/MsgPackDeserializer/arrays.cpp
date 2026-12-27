@@ -11,13 +11,12 @@ using ArduinoJson::detail::sizeofPool;
 using ArduinoJson::detail::sizeofString;
 
 TEST_CASE("deserializeMsgPack(): arrays") {
-  TimebombAllocator timebomb;
-  SpyingAllocator spy(&timebomb);
-  JsonDocument doc(&spy);
+  TestAllocator allocator;
+  JsonDocument doc(&allocator);
 
   SECTION("fixarray") {
     SECTION("empty") {
-      timebomb.setCountdown(0);
+      allocator.setTimebomb(0);
       auto input = "\x90";
 
       auto error = deserializeMsgPack(doc, input);
@@ -31,7 +30,7 @@ TEST_CASE("deserializeMsgPack(): arrays") {
       auto input = "\x92\x01\x02";
 
       SECTION("pool allocation succeeds") {
-        timebomb.setCountdown(1);
+        allocator.setTimebomb(1);
 
         auto error = deserializeMsgPack(doc, input);
         auto array = doc.as<JsonArray>();
@@ -43,19 +42,19 @@ TEST_CASE("deserializeMsgPack(): arrays") {
       }
 
       SECTION("pool allocation fails") {
-        timebomb.setCountdown(0);
+        allocator.setTimebomb(0);
 
         auto error = deserializeMsgPack(doc, input);
 
         REQUIRE(error == DeserializationError::NoMemory);
-        REQUIRE(spy.log() == AllocatorLog{
-                                 AllocateFail(sizeofPool()),
-                             });
+        REQUIRE(allocator.log() == AllocatorLog{
+                                       AllocateFail(sizeofPool()),
+                                   });
       }
     }
 
     SECTION("tiny strings") {
-      timebomb.setCountdown(3);
+      allocator.setTimebomb(3);
       auto error = deserializeMsgPack(doc, "\x92\xA3xxx\xA3yyy");
 
       REQUIRE(error == DeserializationError::Ok);
@@ -63,19 +62,19 @@ TEST_CASE("deserializeMsgPack(): arrays") {
       REQUIRE(doc.size() == 2);
       REQUIRE(doc[0] == "xxx");
       REQUIRE(doc[1] == "yyy");
-      REQUIRE(spy.log() == AllocatorLog{
-                               Allocate(sizeofPool()),
-                               Allocate(sizeofString("xxx")),
-                               // Buffer is reused for the next string
-                               Deallocate(sizeofString("xxx")),
-                               Reallocate(sizeofPool(), sizeofPool(2)),
-                           });
+      REQUIRE(allocator.log() == AllocatorLog{
+                                     Allocate(sizeofPool()),
+                                     Allocate(sizeofString("xxx")),
+                                     // Buffer is reused for the next string
+                                     Deallocate(sizeofString("xxx")),
+                                     Reallocate(sizeofPool(), sizeofPool(2)),
+                                 });
     }
   }
 
   SECTION("array 16") {
     SECTION("empty") {
-      timebomb.setCountdown(0);
+      allocator.setTimebomb(0);
       auto input = "\xDC\x00\x00";
 
       auto error = deserializeMsgPack(doc, input);
@@ -86,7 +85,7 @@ TEST_CASE("deserializeMsgPack(): arrays") {
     }
 
     SECTION("two strings") {
-      timebomb.setCountdown(33);
+      allocator.setTimebomb(33);
       auto input = "\xDC\x00\x02\xA5hello\xA5world";
 
       auto error = deserializeMsgPack(doc, input);
@@ -102,7 +101,7 @@ TEST_CASE("deserializeMsgPack(): arrays") {
       auto input = "\xDC\x00\x02\x01\x02";
 
       SECTION("pool allocation succeeds") {
-        timebomb.setCountdown(1);
+        allocator.setTimebomb(1);
 
         auto error = deserializeMsgPack(doc, input);
 
@@ -114,14 +113,14 @@ TEST_CASE("deserializeMsgPack(): arrays") {
       }
 
       SECTION("pool allocation fails") {
-        timebomb.setCountdown(0);
+        allocator.setTimebomb(0);
 
         auto error = deserializeMsgPack(doc, input);
 
         REQUIRE(error == DeserializationError::NoMemory);
-        REQUIRE(spy.log() == AllocatorLog{
-                                 AllocateFail(sizeofPool()),
-                             });
+        REQUIRE(allocator.log() == AllocatorLog{
+                                       AllocateFail(sizeofPool()),
+                                   });
       }
     }
   }
@@ -129,7 +128,7 @@ TEST_CASE("deserializeMsgPack(): arrays") {
   SECTION("array 32") {
     SECTION("empty") {
       auto input = "\xDD\x00\x00\x00\x00";
-      timebomb.setCountdown(0);  // no allocation needed
+      allocator.setTimebomb(0);  // no allocation needed
 
       auto error = deserializeMsgPack(doc, input);
       auto array = doc.as<JsonArray>();
@@ -143,7 +142,7 @@ TEST_CASE("deserializeMsgPack(): arrays") {
           "\xDD\x00\x00\x00\x02\xCA\x00\x00\x00\x00\xCA\x40\x48\xF5\xC3";
 
       SECTION("pool allocation succeeds") {
-        timebomb.setCountdown(1);
+        allocator.setTimebomb(1);
 
         auto error = deserializeMsgPack(doc, input);
 
@@ -155,14 +154,14 @@ TEST_CASE("deserializeMsgPack(): arrays") {
       }
 
       SECTION("pool allocation fails") {
-        timebomb.setCountdown(0);
+        allocator.setTimebomb(0);
 
         auto error = deserializeMsgPack(doc, input);
 
         REQUIRE(error == DeserializationError::NoMemory);
-        REQUIRE(spy.log() == AllocatorLog{
-                                 AllocateFail(sizeofPool()),
-                             });
+        REQUIRE(allocator.log() == AllocatorLog{
+                                       AllocateFail(sizeofPool()),
+                                   });
       }
     }
   }

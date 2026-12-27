@@ -108,17 +108,17 @@ TEST_CASE("JsonDocument automatically promotes to array") {
 }
 
 TEST_CASE("JsonDocument::operator[] key storage") {
-  SpyingAllocator spy;
-  JsonDocument doc(&spy);
+  TestAllocator allocator;
+  JsonDocument doc(&allocator);
 
   SECTION("string literal") {
     doc["hello"] = 0;
 
     REQUIRE(doc.as<std::string>() == "{\"hello\":0}");
-    REQUIRE(spy.log() == AllocatorLog{
-                             Allocate(sizeofPool()),
-                             Allocate(sizeofString("hello")),
-                         });
+    REQUIRE(allocator.log() == AllocatorLog{
+                                   Allocate(sizeofPool()),
+                                   Allocate(sizeofString("hello")),
+                               });
   }
 
   SECTION("const char*") {
@@ -126,10 +126,10 @@ TEST_CASE("JsonDocument::operator[] key storage") {
     doc[key] = 0;
 
     REQUIRE(doc.as<std::string>() == "{\"hello\":0}");
-    REQUIRE(spy.log() == AllocatorLog{
-                             Allocate(sizeofPool()),
-                             Allocate(sizeofString("hello")),
-                         });
+    REQUIRE(allocator.log() == AllocatorLog{
+                                   Allocate(sizeofPool()),
+                                   Allocate(sizeofString("hello")),
+                               });
   }
 
   SECTION("char[]") {
@@ -137,20 +137,20 @@ TEST_CASE("JsonDocument::operator[] key storage") {
     doc[key] = 0;
 
     REQUIRE(doc.as<std::string>() == "{\"hello\":0}");
-    REQUIRE(spy.log() == AllocatorLog{
-                             Allocate(sizeofPool()),
-                             Allocate(sizeofString("hello")),
-                         });
+    REQUIRE(allocator.log() == AllocatorLog{
+                                   Allocate(sizeofPool()),
+                                   Allocate(sizeofString("hello")),
+                               });
   }
 
   SECTION("std::string") {
     doc["hello"_s] = 0;
 
     REQUIRE(doc.as<std::string>() == "{\"hello\":0}");
-    REQUIRE(spy.log() == AllocatorLog{
-                             Allocate(sizeofPool()),
-                             Allocate(sizeofString("hello")),
-                         });
+    REQUIRE(allocator.log() == AllocatorLog{
+                                   Allocate(sizeofPool()),
+                                   Allocate(sizeofString("hello")),
+                               });
   }
 #if defined(HAS_VARIABLE_LENGTH_ARRAY) && \
     !defined(SUBSCRIPT_CONFLICTS_WITH_BUILTIN_OPERATOR)
@@ -162,10 +162,10 @@ TEST_CASE("JsonDocument::operator[] key storage") {
     doc[vla] = 0;
 
     REQUIRE(doc.as<std::string>() == "{\"hello\":0}");
-    REQUIRE(spy.log() == AllocatorLog{
-                             Allocate(sizeofPool()),
-                             Allocate(sizeofString("hello")),
-                         });
+    REQUIRE(allocator.log() == AllocatorLog{
+                                   Allocate(sizeofPool()),
+                                   Allocate(sizeofString("hello")),
+                               });
   }
 #endif
 }
