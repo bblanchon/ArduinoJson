@@ -9,10 +9,8 @@ concurrency:
 jobs:
   lint:
     name: Lint
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     steps:
-      - name: Install
-        run: sudo apt-get install -y clang-format
       - name: Checkout
         uses: actions/checkout@v7
       - name: Symlinks
@@ -33,34 +31,47 @@ jobs:
   gcc:
     name: GCC
     needs: lint
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     strategy:
       fail-fast: false
       matrix:
         include:
           - gcc: "4.8"
-          - gcc: "5"
-          - gcc: "6"
-          - gcc: "7"
+          - gcc: 5
+            archive: bionic
+          - gcc: 6
+            archive: bionic
+          - gcc: 7
             cxxflags: -fsanitize=leak -fno-sanitize-recover=all
-          - gcc: "8"
+            archive: bionic
+          - gcc: 8
             cxxflags: -fsanitize=undefined -fno-sanitize-recover=all
-          - gcc: "9"
+            archive: focal
+          - gcc: 9
             cxxflags: -fsanitize=address -fno-sanitize-recover=all
-          - gcc: "10"
+            archive: noble
+          - gcc: 10
             cxxflags: -funsigned-char # Issue #1715
-          - gcc: "11"
-          - gcc: "12"
+            archive: noble
+          - gcc: 11
+          - gcc: 12
     steps:
       - name: Workaround for actions/runner-images#9491
         run: sudo sysctl vm.mmap_rnd_bits=28
 
+      - name: Add Ubuntu archive repository
+        if: matrix.archive
+        run: |
+          sudo tee /etc/apt/sources.list.d/${{ matrix.archive }}-archive.sources > /dev/null <<EOF
+          Types: deb
+          URIs: http://archive.ubuntu.com/ubuntu/
+          Suites: ${{ matrix.archive }}
+          Components: main universe
+          Signed-By: /usr/share/keyrings/ubuntu-archive-keyring.gpg /usr/share/keyrings/ubuntu-archive-removed-keys.gpg
+          EOF
+
       - name: Install
         run: |
-          sudo apt-key adv --keyserver keyserver.ubuntu.com --recv-keys 40976EAF437D05B5 3B4FE6ACC0B21F32
-          sudo add-apt-repository -yn 'deb http://archive.ubuntu.com/ubuntu/ xenial main universe'
-          sudo add-apt-repository -yn 'deb http://archive.ubuntu.com/ubuntu/ bionic main universe'
-          sudo add-apt-repository -yn 'deb http://archive.ubuntu.com/ubuntu/ focal main universe'
           sudo apt-get update
           sudo apt-get install -y gcc-${{ matrix.gcc }} g++-${{ matrix.gcc }}
         timeout-minutes: 5
@@ -94,47 +105,44 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - clang: "7"
-            runner: ubuntu-22.04
+          - clang: 7
             archive: focal
-          - clang: "8"
+          - clang: 8
             cxxflags: -fsanitize=leak -fno-sanitize-recover=all
-            runner: ubuntu-22.04
             archive: focal
-          - clang: "9"
+          - clang: 9
             cxxflags: -fsanitize=undefined -fno-sanitize-recover=all
-            runner: ubuntu-22.04
             archive: focal
-          - clang: "10"
+          - clang: 10
             cxxflags: -fsanitize=address -fno-sanitize-recover=all
-            runner: ubuntu-22.04
             archive: focal
-          - clang: "11"
-            runner: ubuntu-22.04
-          - clang: "12"
-            runner: ubuntu-22.04
-          - clang: "13"
-            runner: ubuntu-22.04
+          - clang: 11
+            archive: jammy
+          - clang: 12
+            archive: jammy
+          - clang: 13
+            archive: jammy
           - clang: 14
-            runner: ubuntu-24.04
+            archive: noble
           - clang: 15
-            runner: ubuntu-24.04
+            archive: noble
           - clang: 16
-            runner: ubuntu-24.04
+            archive: noble
           - clang: 17
-            runner: ubuntu-24.04
           - clang: 18
-            runner: ubuntu-24.04
           - clang: 19
-    runs-on: ${{ matrix.runner || 'ubuntu-latest' }}
+    runs-on: ubuntu-26.04
     steps:
-      - name: Add archive repositories
+      - name: Add Ubuntu archive repository
         if: matrix.archive
         run: |
-          sudo gpg --keyserver keyserver.ubuntu.com --recv-keys 3B4FE6ACC0B21F32
-          sudo gpg --export 3B4FE6ACC0B21F32 | sudo tee /etc/apt/trusted.gpg.d/ubuntu-keyring.gpg > /dev/null
-          sudo add-apt-repository -yn 'deb http://archive.ubuntu.com/ubuntu/ ${{ matrix.archive }} main'
-          sudo add-apt-repository -yn 'deb http://archive.ubuntu.com/ubuntu/ ${{ matrix.archive }} universe'
+          sudo tee /etc/apt/sources.list.d/${{ matrix.archive }}-archive.sources > /dev/null <<EOF
+          Types: deb
+          URIs: http://archive.ubuntu.com/ubuntu/
+          Suites: ${{ matrix.archive }}
+          Components: main universe
+          Signed-By: /usr/share/keyrings/ubuntu-archive-keyring.gpg /usr/share/keyrings/ubuntu-archive-removed-keys.gpg
+          EOF
       - name: Install Clang ${{ matrix.clang }}
         run: |
           sudo apt-get update
@@ -164,7 +172,7 @@ jobs:
   conf_test:
     name: Test configuration on Linux
     needs: [gcc, clang]
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     steps:
       - name: Install
         run: |
@@ -256,7 +264,7 @@ jobs:
             board: arduino:avr:uno
           - core: arduino:samd
             board: arduino:samd:mkr1000
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -413,7 +421,7 @@ jobs:
   arm:
     name: GCC for ARM processor
     needs: gcc
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     steps:
       - name: Install
         run: |
@@ -432,7 +440,7 @@ jobs:
   coverage:
     needs: gcc
     name: Coverage
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     steps:
       - name: Install
         run: sudo apt-get install -y lcov ninja-build
@@ -464,7 +472,7 @@ jobs:
   valgrind:
     needs: gcc
     name: Valgrind
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     steps:
       - name: Install
         run: |
@@ -503,7 +511,7 @@ jobs:
   amalgamate:
     needs: gcc
     name: Amalgamate ArduinoJson.h
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     steps:
       - name: Checkout
         uses: actions/checkout@v7
